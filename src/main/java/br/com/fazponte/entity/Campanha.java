@@ -1,7 +1,12 @@
+
 package br.com.fazponte.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+
+import br.com.fazponte.enums.StatusCampanha;
+import br.com.fazponte.enums.TipoCampanha;
+import br.com.fazponte.enums.TipoParticipacao;
 
 import jakarta.persistence.*;
 
@@ -23,14 +28,23 @@ public class Campanha {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String descricao;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_campanha", nullable = false, length = 50)
+    private TipoCampanha tipoCampanha;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_participacao", nullable = false, length = 20)
+    private TipoParticipacao tipoParticipacao;
+
     @Column(name = "data_inicio", nullable = false)
     private LocalDate dataInicio;
 
     @Column(name = "data_fim")
     private LocalDate dataFim;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private String status = "RASCUNHO";
+    private StatusCampanha status = StatusCampanha.RASCUNHO;
 
     @Column(name = "imagem_url", length = 500)
     private String imagemUrl;
@@ -48,8 +62,6 @@ public class Campanha {
 
     public Campanha() {
     }
-
-    // Getters e Setters
 
     public Long getId() {
         return id;
@@ -83,6 +95,22 @@ public class Campanha {
         this.descricao = descricao;
     }
 
+    public TipoCampanha getTipoCampanha() {
+        return tipoCampanha;
+    }
+
+    public void setTipoCampanha(TipoCampanha tipoCampanha) {
+        this.tipoCampanha = tipoCampanha;
+    }
+
+    public TipoParticipacao getTipoParticipacao() {
+        return tipoParticipacao;
+    }
+
+    public void setTipoParticipacao(TipoParticipacao tipoParticipacao) {
+        this.tipoParticipacao = tipoParticipacao;
+    }
+
     public LocalDate getDataInicio() {
         return dataInicio;
     }
@@ -99,11 +127,11 @@ public class Campanha {
         this.dataFim = dataFim;
     }
 
-    public String getStatus() {
+    public StatusCampanha getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(StatusCampanha status) {
         this.status = status;
     }
 

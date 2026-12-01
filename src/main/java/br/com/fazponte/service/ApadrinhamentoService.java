@@ -9,8 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.fazponte.entity.Apadrinhamento;
 import br.com.fazponte.entity.Cartinha;
-import br.com.fazponte.entity.TipoUsuario;
 import br.com.fazponte.entity.Usuario;
+import br.com.fazponte.enums.TipoUsuario;
 import br.com.fazponte.repository.ApadrinhamentoRepository;
 import br.com.fazponte.repository.CartinhaRepository;
 import br.com.fazponte.repository.UsuarioRepository;

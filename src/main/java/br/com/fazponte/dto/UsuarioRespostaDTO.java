@@ -1,8 +1,8 @@
 
 package br.com.fazponte.dto;
 
-import br.com.fazponte.entity.TipoUsuario;
 import br.com.fazponte.entity.Usuario;
+import br.com.fazponte.enums.TipoUsuario;
 
 public class UsuarioRespostaDTO {
 

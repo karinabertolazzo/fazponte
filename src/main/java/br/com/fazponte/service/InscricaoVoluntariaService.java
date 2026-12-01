@@ -9,8 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.fazponte.entity.AtividadeVoluntaria;
 import br.com.fazponte.entity.InscricaoVoluntaria;
-import br.com.fazponte.entity.TipoUsuario;
 import br.com.fazponte.entity.Usuario;
+import br.com.fazponte.enums.TipoUsuario;
 import br.com.fazponte.repository.AtividadeVoluntariaRepository;
 import br.com.fazponte.repository.InscricaoVoluntariaRepository;
 import br.com.fazponte.repository.UsuarioRepository;
