@@ -1,21 +1,71 @@
 
 package br.com.fazponte.config;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import br.com.fazponte.security.JwtAuthenticationFilter;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    // Configuração global de CORS
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration config = new CorsConfiguration();
+
+        config.setAllowedOrigins(List.of("http://localhost:5173"));
+
+        config.setAllowedMethods(List.of(
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS"
+        ));
+
+        config.setAllowedHeaders(List.of(
+            "Authorization",
+            "Content-Type",
+            "Accept"
+        ));
+
+        config.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource source =
+            new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", config);
+
+        return source;
     }
 
     @Bean
@@ -23,7 +73,18 @@ public class SecurityConfig {
             throws Exception {
 
         http
+            // Habilita CORS
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
+            // Desabilita CSRF, pois utilizamos JWT sem sessão
             .csrf(AbstractHttpConfigurer::disable)
+
+            // API sem estado de sessão
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+
+            // Regras de autorização
             .authorizeHttpRequests(auth -> auth
 
                 // Documentação Swagger
@@ -33,57 +94,33 @@ public class SecurityConfig {
                     "/v3/api-docs/**"
                 ).permitAll()
 
-                // Cadastros públicos
+                // Login e cadastros públicos
                 .requestMatchers(HttpMethod.POST,
+                    "/api/auth/login",
                     "/api/usuarios",
                     "/api/ongs"
                 ).permitAll()
 
-                // Consulta pública de ONGs
+                // Consultas públicas
                 .requestMatchers(HttpMethod.GET,
                     "/api/ongs",
-                    "/api/ongs/**"
-                ).permitAll()
-
-                // Consulta pública de campanhas
-                .requestMatchers(HttpMethod.GET,
+                    "/api/ongs/**",
                     "/api/campanhas",
-                    "/api/campanhas/**"
-                ).permitAll()
-
-                // Consulta pública de necessidades
-                .requestMatchers(HttpMethod.GET,
+                    "/api/campanhas/**",
                     "/api/necessidades",
-                    "/api/necessidades/**"
-                ).permitAll()
-
-                // Consulta pública de atividades voluntárias
-                .requestMatchers(HttpMethod.GET,
+                    "/api/necessidades/**",
                     "/api/atividades-voluntarias",
                     "/api/atividades-voluntarias/**"
                 ).permitAll()
 
-                // Operações temporariamente liberadas para testes locais
-                .requestMatchers(HttpMethod.POST,
-                    "/api/campanhas/ong/**",
-                    "/api/necessidades/campanha/**",
-                    "/api/atividades-voluntarias/campanha/**"
-                ).permitAll()
+                // Demais rotas exigem autenticação
+                .anyRequest().authenticated()
+            )
 
-                .requestMatchers(HttpMethod.PUT,
-                    "/api/campanhas/**",
-                    "/api/necessidades/**",
-                    "/api/atividades-voluntarias/**"
-                ).permitAll()
-
-                .requestMatchers(HttpMethod.DELETE,
-                    "/api/campanhas/**",
-                    "/api/necessidades/**",
-                    "/api/atividades-voluntarias/**"
-                ).permitAll()
-
-                // Demais rotas bloqueadas
-                .anyRequest().denyAll()
+            // Adiciona o filtro JWT antes da autenticação padrão
+            .addFilterBefore(
+                jwtAuthenticationFilter,
+                UsernamePasswordAuthenticationFilter.class
             );
 
         return http.build();
