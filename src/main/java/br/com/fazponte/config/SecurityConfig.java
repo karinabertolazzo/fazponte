@@ -3,6 +3,8 @@ package br.com.fazponte.config;
 
 import java.util.List;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,7 +28,8 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
@@ -35,33 +38,34 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // Configuração global de CORS
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        config.setAllowedOrigins(List.of(
+                "http://localhost:5173"
+        ));
 
         config.setAllowedMethods(List.of(
-            "GET",
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE",
-            "OPTIONS"
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
         ));
 
         config.setAllowedHeaders(List.of(
-            "Authorization",
-            "Content-Type",
-            "Accept"
+                "Authorization",
+                "Content-Type",
+                "Accept"
         ));
 
         config.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source =
-            new UrlBasedCorsConfigurationSource();
+                new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", config);
 
@@ -69,58 +73,87 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http) throws Exception {
 
         http
-            // Habilita CORS
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
-            // Desabilita CSRF, pois utilizamos JWT sem sessão
-            .csrf(AbstractHttpConfigurer::disable)
-
-            // API sem estado de sessão
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            // Configuração de CORS
+            .cors(cors -> cors
+                    .configurationSource(corsConfigurationSource())
             )
 
-            // Regras de autorização
+            // API utiliza JWT, sem autenticação por sessão
+            .csrf(AbstractHttpConfigurer::disable)
+
+            .sessionManagement(session -> session
+                    .sessionCreationPolicy(
+                            SessionCreationPolicy.STATELESS
+                    )
+            )
+
+            // Regras de acesso
             .authorizeHttpRequests(auth -> auth
 
-                // Documentação Swagger
+                // Permite encaminhamentos internos de erro
+                .dispatcherTypeMatchers(
+                        DispatcherType.ERROR
+                ).permitAll()
+
+                // Documentação Swagger pública
                 .requestMatchers(
-                    "/swagger-ui/**",
-                    "/swagger-ui.html",
-                    "/v3/api-docs/**"
+                        "/swagger-ui/**",
+                        "/swagger-ui.html",
+                        "/v3/api-docs/**"
                 ).permitAll()
 
                 // Login e cadastros públicos
                 .requestMatchers(HttpMethod.POST,
-                    "/api/auth/login",
-                    "/api/usuarios",
-                    "/api/ongs"
+                        "/api/auth/login",
+                        "/api/usuarios",
+                        "/api/ongs"
                 ).permitAll()
 
-                // Consultas públicas
+                // Minha ONG: exige autenticação
+                .requestMatchers(
+                        "/api/ongs/minha"
+                ).authenticated()
+
+                // Consulta pública da lista de ONGs
                 .requestMatchers(HttpMethod.GET,
-                    "/api/ongs",
-                    "/api/ongs/**",
-                    "/api/campanhas",
-                    "/api/campanhas/**",
-                    "/api/necessidades",
-                    "/api/necessidades/**",
-                    "/api/atividades-voluntarias",
-                    "/api/atividades-voluntarias/**"
+                        "/api/ongs"
                 ).permitAll()
 
-                // Demais rotas exigem autenticação
+                // Consulta pública de uma ONG pelo ID
+                .requestMatchers(HttpMethod.GET,
+                        "/api/ongs/*"
+                ).permitAll()
+
+                // Consultas públicas de campanhas
+                .requestMatchers(HttpMethod.GET,
+                        "/api/campanhas",
+                        "/api/campanhas/**"
+                ).permitAll()
+
+                // Consultas públicas de necessidades
+                .requestMatchers(HttpMethod.GET,
+                        "/api/necessidades",
+                        "/api/necessidades/**"
+                ).permitAll()
+
+                // Consultas públicas de atividades voluntárias
+                .requestMatchers(HttpMethod.GET,
+                        "/api/atividades-voluntarias",
+                        "/api/atividades-voluntarias/**"
+                ).permitAll()
+
+                // Qualquer outra rota exige autenticação
                 .anyRequest().authenticated()
             )
 
-            // Adiciona o filtro JWT antes da autenticação padrão
+            // Filtro JWT antes da autenticação padrão
             .addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
+                    jwtAuthenticationFilter,
+                    UsernamePasswordAuthenticationFilter.class
             );
 
         return http.build();
