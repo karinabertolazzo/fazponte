@@ -14,8 +14,8 @@ import br.com.fazponte.dto.OngAtualizacaoDTO;
 import br.com.fazponte.dto.OngCadastroDTO;
 import br.com.fazponte.dto.OngRespostaDTO;
 import br.com.fazponte.entity.Ong;
-import br.com.fazponte.entity.TipoUsuario;
 import br.com.fazponte.entity.Usuario;
+import br.com.fazponte.enums.TipoUsuario;
 import br.com.fazponte.repository.OngRepository;
 import br.com.fazponte.repository.UsuarioRepository;
 

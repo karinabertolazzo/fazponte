@@ -1,3 +1,4 @@
+
 package br.com.fazponte.service;
 
 import java.util.List;
@@ -7,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.fazponte.entity.Campanha;
 import br.com.fazponte.entity.Ong;
+import br.com.fazponte.enums.StatusCampanha;
 import br.com.fazponte.repository.CampanhaRepository;
 import br.com.fazponte.repository.OngRepository;
 
@@ -55,7 +57,7 @@ public class CampanhaService {
         campanha.setId(null);
         campanha.setOng(ong);
         campanha.setAtivo(true);
-        campanha.setStatus("RASCUNHO");
+        campanha.setStatus(StatusCampanha.RASCUNHO);
 
         return campanhaRepository.save(campanha);
     }
@@ -73,6 +75,8 @@ public class CampanhaService {
 
         campanha.setTitulo(dados.getTitulo());
         campanha.setDescricao(dados.getDescricao());
+        campanha.setTipoCampanha(dados.getTipoCampanha());
+        campanha.setTipoParticipacao(dados.getTipoParticipacao());
         campanha.setDataInicio(dados.getDataInicio());
         campanha.setDataFim(dados.getDataFim());
         campanha.setImagemUrl(dados.getImagemUrl());

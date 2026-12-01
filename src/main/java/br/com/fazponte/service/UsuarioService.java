@@ -11,8 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.fazponte.dto.UsuarioAlteracaoSenhaDTO;
 import br.com.fazponte.dto.UsuarioAtualizacaoDTO;
 import br.com.fazponte.dto.UsuarioCadastroDTO;
-import br.com.fazponte.entity.TipoUsuario;
 import br.com.fazponte.entity.Usuario;
+import br.com.fazponte.enums.TipoUsuario;
 import br.com.fazponte.repository.UsuarioRepository;
 
 @Service

@@ -1,5 +1,5 @@
 
-package br.com.fazponte.entity;
+package br.com.fazponte.enums;
 
 public enum TipoUsuario {
 

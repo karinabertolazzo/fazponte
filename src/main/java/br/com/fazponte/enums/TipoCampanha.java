@@ -1,0 +1,13 @@
+
+package br.com.fazponte.enums;
+
+public enum TipoCampanha {
+
+    APADRINHAMENTO_NATAL,
+    QUENTINHAS_SOLIDARIAS,
+    ARRECADACAO_ROUPAS,
+    ARRECADACAO_ALIMENTOS,
+    CAMPANHA_DOACOES,
+    OUTRAS_ACOES_SOCIAIS
+
+}

@@ -4,6 +4,8 @@ package br.com.fazponte.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+import br.com.fazponte.enums.TipoUsuario;
+
 @Entity
 @Table(name = "usuario")
 public class Usuario {

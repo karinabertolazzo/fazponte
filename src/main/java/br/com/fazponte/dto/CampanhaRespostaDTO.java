@@ -13,6 +13,8 @@ public class CampanhaRespostaDTO {
     private String ongNome;
     private String titulo;
     private String descricao;
+    private String tipoCampanha;
+    private String tipoParticipacao;
     private LocalDate dataInicio;
     private LocalDate dataFim;
     private String status;
@@ -29,9 +31,14 @@ public class CampanhaRespostaDTO {
 
         this.titulo = campanha.getTitulo();
         this.descricao = campanha.getDescricao();
+
+        this.tipoCampanha = campanha.getTipoCampanha().name();
+        this.tipoParticipacao = campanha.getTipoParticipacao().name();
+
         this.dataInicio = campanha.getDataInicio();
         this.dataFim = campanha.getDataFim();
-        this.status = campanha.getStatus();
+        this.status = campanha.getStatus().name();
+
         this.imagemUrl = campanha.getImagemUrl();
         this.ativo = campanha.getAtivo();
         this.dataCadastro = campanha.getDataCadastro();
@@ -55,6 +62,14 @@ public class CampanhaRespostaDTO {
 
     public String getDescricao() {
         return descricao;
+    }
+
+    public String getTipoCampanha() {
+        return tipoCampanha;
+    }
+
+    public String getTipoParticipacao() {
+        return tipoParticipacao;
     }
 
     public LocalDate getDataInicio() {
