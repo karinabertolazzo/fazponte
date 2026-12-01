@@ -1,17 +1,37 @@
 
 package br.com.fazponte.config;
 
+import java.util.List;
+
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import br.com.fazponte.security.JwtAuthenticationFilter;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -19,71 +39,121 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration config = new CorsConfiguration();
+
+        config.setAllowedOrigins(List.of(
+                "http://localhost:5173"
+        ));
+
+        config.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+        ));
+
+        config.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "Accept"
+        ));
+
+        config.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", config);
+
+        return source;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http) throws Exception {
 
         http
+            // Configuração de CORS
+            .cors(cors -> cors
+                    .configurationSource(corsConfigurationSource())
+            )
+
+            // API utiliza JWT, sem autenticação por sessão
             .csrf(AbstractHttpConfigurer::disable)
+
+            .sessionManagement(session -> session
+                    .sessionCreationPolicy(
+                            SessionCreationPolicy.STATELESS
+                    )
+            )
+
+            // Regras de acesso
             .authorizeHttpRequests(auth -> auth
 
-                // Documentação Swagger
+                // Permite encaminhamentos internos de erro
+                .dispatcherTypeMatchers(
+                        DispatcherType.ERROR
+                ).permitAll()
+
+                // Documentação Swagger pública
                 .requestMatchers(
-                    "/swagger-ui/**",
-                    "/swagger-ui.html",
-                    "/v3/api-docs/**"
+                        "/swagger-ui/**",
+                        "/swagger-ui.html",
+                        "/v3/api-docs/**"
                 ).permitAll()
 
-                // Cadastros públicos
+                // Login e cadastros públicos
                 .requestMatchers(HttpMethod.POST,
-                    "/api/usuarios",
-                    "/api/ongs"
+                        "/api/auth/login",
+                        "/api/usuarios",
+                        "/api/ongs"
                 ).permitAll()
 
-                // Consulta pública de ONGs
+                // Minha ONG: exige autenticação
+                .requestMatchers(
+                        "/api/ongs/minha"
+                ).authenticated()
+
+                // Consulta pública da lista de ONGs
                 .requestMatchers(HttpMethod.GET,
-                    "/api/ongs",
-                    "/api/ongs/**"
+                        "/api/ongs"
                 ).permitAll()
 
-                // Consulta pública de campanhas
+                // Consulta pública de uma ONG pelo ID
                 .requestMatchers(HttpMethod.GET,
-                    "/api/campanhas",
-                    "/api/campanhas/**"
+                        "/api/ongs/*"
                 ).permitAll()
 
-                // Consulta pública de necessidades
+                // Consultas públicas de campanhas
                 .requestMatchers(HttpMethod.GET,
-                    "/api/necessidades",
-                    "/api/necessidades/**"
+                        "/api/campanhas",
+                        "/api/campanhas/**"
                 ).permitAll()
 
-                // Consulta pública de atividades voluntárias
+                // Consultas públicas de necessidades
                 .requestMatchers(HttpMethod.GET,
-                    "/api/atividades-voluntarias",
-                    "/api/atividades-voluntarias/**"
+                        "/api/necessidades",
+                        "/api/necessidades/**"
                 ).permitAll()
 
-                // Operações temporariamente liberadas para testes locais
-                .requestMatchers(HttpMethod.POST,
-                    "/api/campanhas/ong/**",
-                    "/api/necessidades/campanha/**",
-                    "/api/atividades-voluntarias/campanha/**"
+                // Consultas públicas de atividades voluntárias
+                .requestMatchers(HttpMethod.GET,
+                        "/api/atividades-voluntarias",
+                        "/api/atividades-voluntarias/**"
                 ).permitAll()
 
-                .requestMatchers(HttpMethod.PUT,
-                    "/api/campanhas/**",
-                    "/api/necessidades/**",
-                    "/api/atividades-voluntarias/**"
-                ).permitAll()
+                // Qualquer outra rota exige autenticação
+                .anyRequest().authenticated()
+            )
 
-                .requestMatchers(HttpMethod.DELETE,
-                    "/api/campanhas/**",
-                    "/api/necessidades/**",
-                    "/api/atividades-voluntarias/**"
-                ).permitAll()
-
-                // Demais rotas bloqueadas
-                .anyRequest().denyAll()
+            // Filtro JWT antes da autenticação padrão
+            .addFilterBefore(
+                    jwtAuthenticationFilter,
+                    UsernamePasswordAuthenticationFilter.class
             );
 
         return http.build();
