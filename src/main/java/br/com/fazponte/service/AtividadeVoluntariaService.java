@@ -3,11 +3,17 @@ package br.com.fazponte.service;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import br.com.fazponte.entity.AtividadeVoluntaria;
 import br.com.fazponte.entity.Campanha;
+import br.com.fazponte.entity.Usuario;
+import br.com.fazponte.enums.TipoUsuario;
 import br.com.fazponte.repository.AtividadeVoluntariaRepository;
 import br.com.fazponte.repository.CampanhaRepository;
 
@@ -50,7 +56,9 @@ public class AtividadeVoluntariaService {
                 .orElseThrow(() ->
                     new RuntimeException("Campanha não encontrada ou inativa."));
 
+        validarPermissao(campanha);
         validarAtividade(atividade);
+        validarDuplicidade(atividade, campanhaId, null);
 
         atividade.setId(null);
         atividade.setCampanha(campanha);
@@ -66,7 +74,14 @@ public class AtividadeVoluntariaService {
 
         AtividadeVoluntaria atividade = buscarPorId(id);
 
+        validarPermissao(atividade.getCampanha());
         validarAtividade(dados);
+
+        validarDuplicidade(
+                dados,
+                atividade.getCampanha().getId(),
+                id
+        );
 
         atividade.setTitulo(dados.getTitulo());
         atividade.setDescricao(dados.getDescricao());
@@ -80,9 +95,79 @@ public class AtividadeVoluntariaService {
 
     @Transactional
     public void excluir(Long id) {
+
         AtividadeVoluntaria atividade = buscarPorId(id);
+
+        validarPermissao(atividade.getCampanha());
+
         atividade.setAtivo(false);
         atividadeRepository.save(atividade);
+    }
+
+    private void validarPermissao(Campanha campanha) {
+
+        Authentication autenticacao =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        if (autenticacao == null
+                || !autenticacao.isAuthenticated()
+                || !(autenticacao.getPrincipal() instanceof Usuario usuario)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "É necessário estar autenticado."
+            );
+        }
+
+        if (usuario.getTipoUsuario() != TipoUsuario.RESPONSAVEL_ONG
+                || usuario.getOng() == null
+                || campanha.getOng() == null
+                || !usuario.getOng().getId().equals(campanha.getOng().getId())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Você não tem permissão para gerenciar atividades desta campanha."
+            );
+        }
+    }
+
+    private void validarDuplicidade(
+            AtividadeVoluntaria atividade,
+            Long campanhaId,
+            Long idIgnorado) {
+
+        boolean duplicada;
+
+        if (idIgnorado == null) {
+
+            duplicada = atividadeRepository
+                    .existsByCampanhaIdAndTituloIgnoreCaseAndDataAtividadeAndHorarioInicioAndHorarioFimAndAtivoTrue(
+                            campanhaId,
+                            atividade.getTitulo(),
+                            atividade.getDataAtividade(),
+                            atividade.getHorarioInicio(),
+                            atividade.getHorarioFim()
+                    );
+
+        } else {
+
+            duplicada = atividadeRepository
+                    .existsByCampanhaIdAndTituloIgnoreCaseAndDataAtividadeAndHorarioInicioAndHorarioFimAndAtivoTrueAndIdNot(
+                            campanhaId,
+                            atividade.getTitulo(),
+                            atividade.getDataAtividade(),
+                            atividade.getHorarioInicio(),
+                            atividade.getHorarioFim(),
+                            idIgnorado
+                    );
+        }
+
+        if (duplicada) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Já existe uma atividade com essas informações nesta campanha."
+            );
+        }
     }
 
     private void validarAtividade(AtividadeVoluntaria atividade) {

@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import br.com.fazponte.dto.AtividadeVoluntariaRespostaDTO;
 import br.com.fazponte.entity.AtividadeVoluntaria;
 import br.com.fazponte.service.AtividadeVoluntariaService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/atividades-voluntarias")
@@ -59,6 +60,7 @@ public class AtividadeVoluntariaController {
     }
 
     @PostMapping("/campanha/{campanhaId}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<AtividadeVoluntariaRespostaDTO> cadastrar(
             @PathVariable Long campanhaId,
             @RequestBody AtividadeVoluntaria atividade) {
@@ -70,23 +72,25 @@ public class AtividadeVoluntariaController {
                 new AtividadeVoluntariaRespostaDTO(novaAtividade));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<AtividadeVoluntariaRespostaDTO> atualizar(
-            @PathVariable Long id,
-            @RequestBody AtividadeVoluntaria atividade) {
+   @PutMapping("/{id}")
+@SecurityRequirement(name = "bearerAuth")
+public ResponseEntity<AtividadeVoluntariaRespostaDTO> atualizar(
+        @PathVariable Long id,
+        @RequestBody AtividadeVoluntaria atividade) {
 
-        AtividadeVoluntaria atividadeAtualizada =
-                atividadeService.atualizar(id, atividade);
+    AtividadeVoluntaria atividadeAtualizada =
+            atividadeService.atualizar(id, atividade);
 
-        return ResponseEntity.ok(
-                new AtividadeVoluntariaRespostaDTO(atividadeAtualizada));
-    }
+    return ResponseEntity.ok(
+            new AtividadeVoluntariaRespostaDTO(atividadeAtualizada));
+}
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+   @DeleteMapping("/{id}")
+@SecurityRequirement(name = "bearerAuth")
+public ResponseEntity<Void> excluir(@PathVariable Long id) {
 
-        atividadeService.excluir(id);
+    atividadeService.excluir(id);
 
-        return ResponseEntity.noContent().build();
-    }
+    return ResponseEntity.noContent().build();
+}
 }

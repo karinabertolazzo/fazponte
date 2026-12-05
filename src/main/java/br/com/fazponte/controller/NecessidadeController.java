@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import br.com.fazponte.dto.NecessidadeRespostaDTO;
 import br.com.fazponte.entity.Necessidade;
 import br.com.fazponte.service.NecessidadeService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/necessidades")
@@ -56,6 +57,7 @@ public class NecessidadeController {
     }
 
     @PostMapping("/campanha/{campanhaId}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<NecessidadeRespostaDTO> cadastrar(
             @PathVariable Long campanhaId,
             @RequestBody Necessidade necessidade) {
