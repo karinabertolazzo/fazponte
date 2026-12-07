@@ -5,12 +5,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import br.com.fazponte.dto.UsuarioAlteracaoSenhaDTO;
 import br.com.fazponte.dto.UsuarioAtualizacaoDTO;
 import br.com.fazponte.dto.UsuarioCadastroDTO;
 import br.com.fazponte.dto.UsuarioRespostaDTO;
 import br.com.fazponte.entity.Usuario;
 import br.com.fazponte.service.UsuarioService;
+
 import jakarta.validation.Valid;
 
 @RestController
@@ -23,7 +26,7 @@ public class UsuarioController {
         this.usuarioService = usuarioService;
     }
 
-    // Cadastro público de participantes
+    // CADASTRO PÚBLICO DE PARTICIPANTES
     @PostMapping
     public ResponseEntity<UsuarioRespostaDTO> cadastrar(
             @Valid @RequestBody UsuarioCadastroDTO dados) {
@@ -33,18 +36,22 @@ public class UsuarioController {
         return ResponseEntity.ok(new UsuarioRespostaDTO(usuario));
     }
 
-    // Consulta o perfil do usuário autenticado
+    // CONSULTA O PERFIL DO USUÁRIO AUTENTICADO
     @GetMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<UsuarioRespostaDTO> buscarUsuarioAutenticado(
             @AuthenticationPrincipal Usuario usuario) {
 
         return ResponseEntity.ok(
-                new UsuarioRespostaDTO(usuarioService.buscarUsuarioAtivo(usuario))
+                new UsuarioRespostaDTO(
+                        usuarioService.buscarUsuarioAtivo(usuario)
+                )
         );
     }
 
-    // Atualiza o próprio perfil
+    // ATUALIZA O PRÓPRIO PERFIL
     @PutMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<UsuarioRespostaDTO> atualizar(
             @AuthenticationPrincipal Usuario usuario,
             @Valid @RequestBody UsuarioAtualizacaoDTO dados) {
@@ -54,8 +61,9 @@ public class UsuarioController {
         return ResponseEntity.ok(new UsuarioRespostaDTO(atualizado));
     }
 
-    // Altera a própria senha
+    // ALTERA A PRÓPRIA SENHA
     @PutMapping("/me/senha")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> alterarSenha(
             @AuthenticationPrincipal Usuario usuario,
             @Valid @RequestBody UsuarioAlteracaoSenhaDTO dados) {
@@ -65,8 +73,9 @@ public class UsuarioController {
         return ResponseEntity.noContent().build();
     }
 
-    // Desativa a própria conta
+    // DESATIVA A PRÓPRIA CONTA
     @DeleteMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> desativarConta(
             @AuthenticationPrincipal Usuario usuario) {
 

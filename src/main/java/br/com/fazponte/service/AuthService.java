@@ -49,12 +49,17 @@ public class AuthService {
 
         String token = jwtService.gerarToken(usuario);
 
-        return new LoginRespostaDTO(
-                token,
-                usuario.getId(),
-                usuario.getNomeCompleto(),
-                usuario.getEmailAcesso(),
-                usuario.getTipoUsuario().name()
-        );
+       Long ongId = usuario.getOng() != null
+        ? usuario.getOng().getId()
+        : null;
+
+return new LoginRespostaDTO(
+        token,
+        usuario.getId(),
+        ongId,
+        usuario.getNomeCompleto(),
+        usuario.getEmailAcesso(),
+        usuario.getTipoUsuario().name()
+);
     }
 }

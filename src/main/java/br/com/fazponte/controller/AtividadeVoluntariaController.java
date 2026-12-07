@@ -20,6 +20,7 @@ public class AtividadeVoluntariaController {
 
     public AtividadeVoluntariaController(
             AtividadeVoluntariaService atividadeService) {
+
         this.atividadeService = atividadeService;
     }
 
@@ -28,35 +29,36 @@ public class AtividadeVoluntariaController {
 
         List<AtividadeVoluntariaRespostaDTO> atividades =
                 atividadeService.listarTodas()
-                .stream()
-                .map(AtividadeVoluntariaRespostaDTO::new)
-                .toList();
+                        .stream()
+                        .map(AtividadeVoluntariaRespostaDTO::new)
+                        .toList();
 
         return ResponseEntity.ok(atividades);
     }
 
     @GetMapping("/campanha/{campanhaId}")
-    public ResponseEntity<List<AtividadeVoluntariaRespostaDTO>>
-            listarPorCampanha(@PathVariable Long campanhaId) {
+    public ResponseEntity<List<AtividadeVoluntariaRespostaDTO>> listarPorCampanha(
+            @PathVariable Long campanhaId) {
 
         List<AtividadeVoluntariaRespostaDTO> atividades =
                 atividadeService.listarPorCampanha(campanhaId)
-                .stream()
-                .map(AtividadeVoluntariaRespostaDTO::new)
-                .toList();
+                        .stream()
+                        .map(AtividadeVoluntariaRespostaDTO::new)
+                        .toList();
 
         return ResponseEntity.ok(atividades);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AtividadeVoluntariaRespostaDTO>
-            buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<AtividadeVoluntariaRespostaDTO> buscarPorId(
+            @PathVariable Long id) {
 
         AtividadeVoluntaria atividade =
                 atividadeService.buscarPorId(id);
 
         return ResponseEntity.ok(
-                new AtividadeVoluntariaRespostaDTO(atividade));
+                new AtividadeVoluntariaRespostaDTO(atividade)
+        );
     }
 
     @PostMapping("/campanha/{campanhaId}")
@@ -69,28 +71,30 @@ public class AtividadeVoluntariaController {
                 atividadeService.cadastrar(atividade, campanhaId);
 
         return ResponseEntity.ok(
-                new AtividadeVoluntariaRespostaDTO(novaAtividade));
+                new AtividadeVoluntariaRespostaDTO(novaAtividade)
+        );
     }
 
-   @PutMapping("/{id}")
-@SecurityRequirement(name = "bearerAuth")
-public ResponseEntity<AtividadeVoluntariaRespostaDTO> atualizar(
-        @PathVariable Long id,
-        @RequestBody AtividadeVoluntaria atividade) {
+    @PutMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<AtividadeVoluntariaRespostaDTO> atualizar(
+            @PathVariable Long id,
+            @RequestBody AtividadeVoluntaria atividade) {
 
-    AtividadeVoluntaria atividadeAtualizada =
-            atividadeService.atualizar(id, atividade);
+        AtividadeVoluntaria atividadeAtualizada =
+                atividadeService.atualizar(id, atividade);
 
-    return ResponseEntity.ok(
-            new AtividadeVoluntariaRespostaDTO(atividadeAtualizada));
-}
+        return ResponseEntity.ok(
+                new AtividadeVoluntariaRespostaDTO(atividadeAtualizada)
+        );
+    }
 
-   @DeleteMapping("/{id}")
-@SecurityRequirement(name = "bearerAuth")
-public ResponseEntity<Void> excluir(@PathVariable Long id) {
+    @DeleteMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
 
-    atividadeService.excluir(id);
+        atividadeService.excluir(id);
 
-    return ResponseEntity.noContent().build();
-}
+        return ResponseEntity.noContent().build();
+    }
 }

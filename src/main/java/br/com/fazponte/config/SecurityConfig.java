@@ -8,6 +8,7 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -77,12 +79,10 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
-            // Configuração de CORS
             .cors(cors -> cors
                     .configurationSource(corsConfigurationSource())
             )
 
-            // API utiliza JWT, sem autenticação por sessão
             .csrf(AbstractHttpConfigurer::disable)
 
             .sessionManagement(session -> session
@@ -91,66 +91,81 @@ public class SecurityConfig {
                     )
             )
 
-            // Regras de acesso
             .authorizeHttpRequests(auth -> auth
 
-                // Permite encaminhamentos internos de erro
+                // PERMITE ENCAMINHAMENTOS INTERNOS DE ERRO
                 .dispatcherTypeMatchers(
                         DispatcherType.ERROR
                 ).permitAll()
 
-                // Documentação Swagger pública
+                // DOCUMENTAÇÃO SWAGGER PÚBLICA
                 .requestMatchers(
                         "/swagger-ui/**",
                         "/swagger-ui.html",
                         "/v3/api-docs/**"
                 ).permitAll()
 
-                // Login e cadastros públicos
+                // LOGIN E CADASTROS PÚBLICOS
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/login",
                         "/api/usuarios",
                         "/api/ongs"
                 ).permitAll()
 
-                // Minha ONG: exige autenticação
+                // PERFIL DO USUÁRIO: EXIGE AUTENTICAÇÃO
+                .requestMatchers(
+                        "/api/usuarios/me",
+                        "/api/usuarios/me/**"
+                ).authenticated()
+
+                // MINHA ONG: EXIGE AUTENTICAÇÃO
                 .requestMatchers(
                         "/api/ongs/minha"
                 ).authenticated()
 
-                // Consulta pública da lista de ONGs
+                // CONSULTA PÚBLICA DA LISTA DE ONGS
                 .requestMatchers(HttpMethod.GET,
                         "/api/ongs"
                 ).permitAll()
 
-                // Consulta pública de uma ONG pelo ID
+                // CONSULTA PÚBLICA DE UMA ONG PELO ID
                 .requestMatchers(HttpMethod.GET,
                         "/api/ongs/*"
                 ).permitAll()
 
-                // Consultas públicas de campanhas
+                // CONSULTAS PÚBLICAS DE CAMPANHAS
                 .requestMatchers(HttpMethod.GET,
                         "/api/campanhas",
                         "/api/campanhas/**"
                 ).permitAll()
 
-                // Consultas públicas de necessidades
+                // CONSULTAS PÚBLICAS DE NECESSIDADES
                 .requestMatchers(HttpMethod.GET,
                         "/api/necessidades",
                         "/api/necessidades/**"
                 ).permitAll()
 
-                // Consultas públicas de atividades voluntárias
+                // CONSULTAS PÚBLICAS DE ATIVIDADES VOLUNTÁRIAS
                 .requestMatchers(HttpMethod.GET,
                         "/api/atividades-voluntarias",
                         "/api/atividades-voluntarias/**"
                 ).permitAll()
 
-                // Qualquer outra rota exige autenticação
+                // CONSULTA PÚBLICA DAS PROGRAMAÇÕES
+                .requestMatchers(HttpMethod.GET,
+                        "/api/programacoes-campanha/campanha/**"
+                ).permitAll()
+
+                // CONSULTA PÚBLICA DAS CARTINHAS
+                .requestMatchers(HttpMethod.GET,
+                        "/api/cartinhas/campanha/**"
+                ).permitAll()
+
+                // DEMAIS ROTAS EXIGEM AUTENTICAÇÃO
                 .anyRequest().authenticated()
             )
 
-            // Filtro JWT antes da autenticação padrão
+            // FILTRO JWT ANTES DA AUTENTICAÇÃO PADRÃO
             .addFilterBefore(
                     jwtAuthenticationFilter,
                     UsernamePasswordAuthenticationFilter.class

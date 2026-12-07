@@ -1,6 +1,6 @@
-
 package br.com.fazponte.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -9,11 +9,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import br.com.fazponte.dto.CampanhaCadastroDTO;
+import br.com.fazponte.dto.AtividadeVoluntariaCadastroDTO;
+import br.com.fazponte.dto.ProgramacaoCampanhaCadastroDTO;
+import br.com.fazponte.dto.CartinhaCadastroDTO;
+
 import br.com.fazponte.entity.Campanha;
 import br.com.fazponte.entity.Ong;
 import br.com.fazponte.entity.Usuario;
+import br.com.fazponte.entity.AtividadeVoluntaria;
+import br.com.fazponte.entity.ProgramacaoCampanha;
+import br.com.fazponte.entity.Cartinha;
+
 import br.com.fazponte.enums.StatusCampanha;
 import br.com.fazponte.enums.TipoUsuario;
+import br.com.fazponte.enums.TipoParticipacao;
+import br.com.fazponte.enums.TipoCampanha;
+import br.com.fazponte.enums.ModalidadeCampanha;
+import br.com.fazponte.enums.TipoLocalCampanha;
+
 import br.com.fazponte.repository.CampanhaRepository;
 import br.com.fazponte.repository.OngRepository;
 
@@ -22,28 +36,44 @@ public class CampanhaService {
 
     private final CampanhaRepository campanhaRepository;
     private final OngRepository ongRepository;
+    private final AtividadeVoluntariaService atividadeVoluntariaService;
+    private final ProgramacaoCampanhaService programacaoCampanhaService;
+    private final CartinhaService cartinhaService;
 
     public CampanhaService(
             CampanhaRepository campanhaRepository,
-            OngRepository ongRepository) {
+            OngRepository ongRepository,
+            AtividadeVoluntariaService atividadeVoluntariaService,
+            ProgramacaoCampanhaService programacaoCampanhaService,
+            CartinhaService cartinhaService) {
 
         this.campanhaRepository = campanhaRepository;
         this.ongRepository = ongRepository;
+        this.atividadeVoluntariaService = atividadeVoluntariaService;
+        this.programacaoCampanhaService = programacaoCampanhaService;
+        this.cartinhaService = cartinhaService;
     }
 
-    // CONSULTAS PUBLICAS
+    // CONSULTAS PÚBLICAS
 
+    // Lista só campanhas ativas e que ainda não passaram da data de encerramento.
     public List<Campanha> listarTodas() {
         return campanhaRepository.findByAtivoTrueAndStatus(
-                StatusCampanha.ATIVA
-        );
+                        StatusCampanha.ATIVA
+                )
+                .stream()
+                .filter(this::naoVencida)
+                .toList();
     }
 
     public List<Campanha> listarPorOng(Long ongId) {
         return campanhaRepository.findByOngIdAndAtivoTrueAndStatus(
-                ongId,
-                StatusCampanha.ATIVA
-        );
+                        ongId,
+                        StatusCampanha.ATIVA
+                )
+                .stream()
+                .filter(this::naoVencida)
+                .toList();
     }
 
     public Campanha buscarPorId(Long id) {
@@ -59,6 +89,12 @@ public class CampanhaService {
                 );
     }
 
+    // Campanha sem data de encerramento (contínua) nunca vence.
+    private boolean naoVencida(Campanha campanha) {
+        return campanha.getDataFim() == null
+                || !campanha.getDataFim().isBefore(LocalDate.now());
+    }
+
     // CONSULTA INTERNA PARA GERENCIAMENTO
 
     private Campanha buscarCampanhaAtiva(Long id) {
@@ -72,14 +108,23 @@ public class CampanhaService {
                 );
     }
 
-    // VALIDAÇÕES DE AUTENTICAÇÃO E PROPRIEDADE
+    // AUTENTICAÇÃO
 
     private Usuario obterResponsavelAutenticado() {
 
-        Object principal = SecurityContextHolder
+        var autenticacao = SecurityContextHolder
                 .getContext()
-                .getAuthentication()
-                .getPrincipal();
+                .getAuthentication();
+
+        if (autenticacao == null ||
+                !autenticacao.isAuthenticated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuário não autenticado."
+            );
+        }
+
+        Object principal = autenticacao.getPrincipal();
 
         if (!(principal instanceof Usuario usuario)) {
             throw new ResponseStatusException(
@@ -109,7 +154,9 @@ public class CampanhaService {
             Campanha campanha,
             Usuario usuario) {
 
-        if (!campanha.getOng().getId().equals(usuario.getOng().getId())) {
+        if (campanha.getOng() == null ||
+                !campanha.getOng().getId().equals(usuario.getOng().getId())) {
+
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Você não tem permissão para gerenciar esta campanha."
@@ -117,10 +164,190 @@ public class CampanhaService {
         }
     }
 
-    // CADASTRO
+    // VALIDAÇÃO DOS DADOS
+
+    private void validarDadosBasicos(CampanhaCadastroDTO dados) {
+
+        if (dados == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Os dados da campanha são obrigatórios."
+            );
+        }
+
+        if (dados.getTitulo() == null || dados.getTitulo().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "O título da campanha é obrigatório."
+            );
+        }
+
+        if (dados.getDescricao() == null || dados.getDescricao().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A descrição da campanha é obrigatória."
+            );
+        }
+
+        if (dados.getTipoCampanha() == null ||
+                dados.getTipoParticipacao() == null ||
+                dados.getModalidade() == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tipo de campanha, tipo de participação e modalidade são obrigatórios."
+            );
+        }
+
+        // LOCAL DA CAMPANHA
+        validarLocal(
+                dados.getTipoLocal(),
+                dados.getLocalCidade(),
+                dados.getLocalEstado(),
+                dados.getLocalBairro(),
+                dados.getLocalRua(),
+                dados.getLocalNumero()
+        );
+
+        // CAMPANHA CONTÍNUA (as datas são ignoradas e gravadas como nulas)
+        if (dados.getModalidade() == ModalidadeCampanha.CONTINUA) {
+            return;
+        }
+
+        // EVENTOS PRECISAM DE DATA INICIAL
+        if (dados.getDataInicio() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A data inicial é obrigatória para eventos."
+            );
+        }
+
+        // EVENTO DE UM DIA
+        if (dados.getModalidade() == ModalidadeCampanha.EVENTO_UM_DIA) {
+
+            if (dados.getDataFim() == null ||
+                    !dados.getDataFim().equals(dados.getDataInicio())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Eventos de um dia precisam ter a mesma data inicial e final."
+                );
+            }
+        }
+
+        // EVENTO DE VÁRIOS DIAS
+        if (dados.getModalidade() == ModalidadeCampanha.EVENTO_VARIOS_DIAS) {
+
+            if (dados.getDataFim() == null ||
+                    !dados.getDataFim().isAfter(dados.getDataInicio())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Eventos de vários dias precisam ter uma data final posterior à data inicial."
+                );
+            }
+        }
+    }
+
+    // O tipo de local é obrigatório. Para "outro endereço", o endereço
+    // precisa estar completo. Sede e WhatsApp usam dados da própria ONG.
+    private void validarLocal(
+            TipoLocalCampanha tipoLocal,
+            String cidade,
+            String estado,
+            String bairro,
+            String rua,
+            String numero) {
+
+        if (tipoLocal == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Informe o local da campanha."
+            );
+        }
+
+        if (tipoLocal != TipoLocalCampanha.OUTRO_ENDERECO) {
+            return;
+        }
+
+        if (estaVazio(cidade) || estaVazio(estado) || estaVazio(bairro)
+                || estaVazio(rua) || estaVazio(numero)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Preencha cidade, estado, bairro, rua e número do endereço da campanha."
+            );
+        }
+
+        if (estado.trim().length() != 2) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "O estado deve ser informado com a sigla de 2 letras (UF)."
+            );
+        }
+    }
+
+    private boolean estaVazio(String valor) {
+        return valor == null || valor.isBlank();
+    }
+
+    // Grava o local. Se não for "outro endereço", limpa os campos de
+    // endereço para não ficar dado antigo na campanha.
+    private void aplicarLocal(
+            Campanha campanha,
+            TipoLocalCampanha tipoLocal,
+            String cidade,
+            String estado,
+            String bairro,
+            String rua,
+            String numero,
+            String complemento) {
+
+        campanha.setTipoLocal(tipoLocal);
+
+        if (tipoLocal == TipoLocalCampanha.OUTRO_ENDERECO) {
+            campanha.setLocalCidade(cidade.trim());
+            campanha.setLocalEstado(estado.trim().toUpperCase());
+            campanha.setLocalBairro(bairro.trim());
+            campanha.setLocalRua(rua.trim());
+            campanha.setLocalNumero(numero.trim());
+            campanha.setLocalComplemento(
+                    estaVazio(complemento) ? null : complemento.trim()
+            );
+        } else {
+            campanha.setLocalCidade(null);
+            campanha.setLocalEstado(null);
+            campanha.setLocalBairro(null);
+            campanha.setLocalRua(null);
+            campanha.setLocalNumero(null);
+            campanha.setLocalComplemento(null);
+        }
+    }
+
+    // Campanha contínua não tem datas, mesmo que venham no pedido.
+    private void aplicarPeriodo(
+            Campanha campanha,
+            ModalidadeCampanha modalidade,
+            LocalDate dataInicio,
+            LocalDate dataFim) {
+
+        campanha.setModalidade(modalidade);
+
+        if (modalidade == ModalidadeCampanha.CONTINUA) {
+            campanha.setDataInicio(null);
+            campanha.setDataFim(null);
+        } else {
+            campanha.setDataInicio(dataInicio);
+            campanha.setDataFim(dataFim);
+        }
+    }
+
+    // CADASTRO COMPLETO DA CAMPANHA
 
     @Transactional
-    public Campanha cadastrar(Campanha campanha, Long ongId) {
+    public Campanha cadastrar(CampanhaCadastroDTO dados, Long ongId) {
+
+        validarDadosBasicos(dados);
 
         Usuario usuario = obterResponsavelAutenticado();
 
@@ -139,30 +366,124 @@ public class CampanhaService {
                     )
                 );
 
-        if (campanha.getDataInicio() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "A data inicial é obrigatória."
-            );
-        }
+        Campanha campanha = new Campanha();
 
-        if (campanha.getDataFim() != null &&
-                campanha.getDataFim().isBefore(campanha.getDataInicio())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "A data final não pode ser anterior à data inicial."
-            );
-        }
+        campanha.setTitulo(dados.getTitulo().trim());
+        campanha.setDescricao(dados.getDescricao().trim());
+        campanha.setTipoCampanha(dados.getTipoCampanha());
+        campanha.setTipoParticipacao(dados.getTipoParticipacao());
 
-        campanha.setId(null);
+        aplicarPeriodo(
+                campanha,
+                dados.getModalidade(),
+                dados.getDataInicio(),
+                dados.getDataFim()
+        );
+
+        campanha.setPrazoParticipacao(dados.getPrazoParticipacao());
+
+        aplicarLocal(
+                campanha,
+                dados.getTipoLocal(),
+                dados.getLocalCidade(),
+                dados.getLocalEstado(),
+                dados.getLocalBairro(),
+                dados.getLocalRua(),
+                dados.getLocalNumero(),
+                dados.getLocalComplemento()
+        );
+
+        campanha.setImagemUrl(dados.getImagemUrl());
+
         campanha.setOng(ong);
         campanha.setAtivo(true);
-        campanha.setStatus(StatusCampanha.RASCUNHO);
+        campanha.setStatus(StatusCampanha.ATIVA);
 
-        return campanhaRepository.save(campanha);
+        Campanha campanhaSalva = campanhaRepository.save(campanha);
+
+        // ATIVIDADES VOLUNTÁRIAS (opcional)
+
+        if (dados.getAtividadesVoluntarias() != null &&
+                !dados.getAtividadesVoluntarias().isEmpty()) {
+
+            if (dados.getTipoParticipacao() == TipoParticipacao.DOACAO) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Campanhas somente de doação não podem possuir atividades voluntárias."
+                );
+            }
+
+            for (AtividadeVoluntariaCadastroDTO atividadeDTO :
+                    dados.getAtividadesVoluntarias()) {
+
+                AtividadeVoluntaria atividade = new AtividadeVoluntaria();
+
+                atividade.setTitulo(atividadeDTO.getTitulo());
+                atividade.setDescricao(atividadeDTO.getDescricao());
+
+                atividadeVoluntariaService.cadastrar(
+                        atividade,
+                        campanhaSalva.getId()
+                );
+            }
+        }
+
+        // PROGRAMAÇÃO DOS EVENTOS (opcional)
+
+        if (dados.getProgramacoes() != null &&
+                !dados.getProgramacoes().isEmpty()) {
+
+            for (ProgramacaoCampanhaCadastroDTO programacaoDTO :
+                    dados.getProgramacoes()) {
+
+                ProgramacaoCampanha programacao = new ProgramacaoCampanha();
+
+                programacao.setDataEvento(programacaoDTO.getDataEvento());
+                programacao.setHorarioInicio(programacaoDTO.getHorarioInicio());
+                programacao.setHorarioFim(programacaoDTO.getHorarioFim());
+
+                programacaoCampanhaService.cadastrar(
+                        programacao,
+                        campanhaSalva.getId()
+                );
+            }
+        }
+
+        // CARTINHAS DE NATAL (opcional)
+
+        if (dados.getCartinhas() != null &&
+                !dados.getCartinhas().isEmpty()) {
+
+            if (dados.getTipoCampanha() != TipoCampanha.APADRINHAMENTO_NATAL) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Cartinhas só podem ser cadastradas em campanhas de apadrinhamento de Natal."
+                );
+            }
+
+            for (CartinhaCadastroDTO cartinhaDTO : dados.getCartinhas()) {
+
+                Cartinha cartinha = new Cartinha();
+
+                cartinha.setTitulo(cartinhaDTO.getTitulo());
+                cartinha.setMensagem(cartinhaDTO.getMensagem());
+                cartinha.setSugestaoPresente(
+                        cartinhaDTO.getSugestaoPresente()
+                );
+
+                cartinhaService.cadastrar(
+                        cartinha,
+                        campanhaSalva.getId()
+                );
+            }
+        }
+
+        return campanhaSalva;
     }
 
     // PUBLICAÇÃO
+    // Hoje toda campanha nasce ATIVA, então este método só serve para
+    // campanhas antigas que ainda estejam em RASCUNHO.
 
     @Transactional
     public Campanha publicar(Long id) {
@@ -196,27 +517,101 @@ public class CampanhaService {
 
         validarPropriedadeDaCampanha(campanha, usuario);
 
-        if (dados.getDataInicio() == null) {
+        if (dados == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "A data inicial é obrigatória."
+                    "Os dados da campanha são obrigatórios."
             );
         }
 
-        if (dados.getDataFim() != null &&
-                dados.getDataFim().isBefore(dados.getDataInicio())) {
+        if (dados.getTitulo() == null || dados.getTitulo().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "A data final não pode ser anterior à data inicial."
+                    "O título da campanha é obrigatório."
             );
         }
 
-        campanha.setTitulo(dados.getTitulo());
-        campanha.setDescricao(dados.getDescricao());
+        if (dados.getDescricao() == null || dados.getDescricao().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A descrição da campanha é obrigatória."
+            );
+        }
+
+        if (dados.getModalidade() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A modalidade da campanha é obrigatória."
+            );
+        }
+
+        // LOCAL DA CAMPANHA
+        validarLocal(
+                dados.getTipoLocal(),
+                dados.getLocalCidade(),
+                dados.getLocalEstado(),
+                dados.getLocalBairro(),
+                dados.getLocalRua(),
+                dados.getLocalNumero()
+        );
+
+        // VALIDAÇÃO DAS DATAS NA ATUALIZAÇÃO
+
+        if (dados.getModalidade() != ModalidadeCampanha.CONTINUA) {
+
+            if (dados.getDataInicio() == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "A data inicial é obrigatória para eventos."
+                );
+            }
+
+            if (dados.getModalidade() == ModalidadeCampanha.EVENTO_UM_DIA &&
+                    (dados.getDataFim() == null ||
+                    !dados.getDataFim().equals(dados.getDataInicio()))) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Eventos de um dia precisam ter a mesma data inicial e final."
+                );
+            }
+
+            if (dados.getModalidade() == ModalidadeCampanha.EVENTO_VARIOS_DIAS &&
+                    (dados.getDataFim() == null ||
+                    !dados.getDataFim().isAfter(dados.getDataInicio()))) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Eventos de vários dias precisam ter uma data final posterior à data inicial."
+                );
+            }
+        }
+
+        campanha.setTitulo(dados.getTitulo().trim());
+        campanha.setDescricao(dados.getDescricao().trim());
         campanha.setTipoCampanha(dados.getTipoCampanha());
         campanha.setTipoParticipacao(dados.getTipoParticipacao());
-        campanha.setDataInicio(dados.getDataInicio());
-        campanha.setDataFim(dados.getDataFim());
+
+        aplicarPeriodo(
+                campanha,
+                dados.getModalidade(),
+                dados.getDataInicio(),
+                dados.getDataFim()
+        );
+
+        campanha.setPrazoParticipacao(dados.getPrazoParticipacao());
+
+        aplicarLocal(
+                campanha,
+                dados.getTipoLocal(),
+                dados.getLocalCidade(),
+                dados.getLocalEstado(),
+                dados.getLocalBairro(),
+                dados.getLocalRua(),
+                dados.getLocalNumero(),
+                dados.getLocalComplemento()
+        );
+
         campanha.setImagemUrl(dados.getImagemUrl());
 
         return campanhaRepository.save(campanha);
@@ -238,7 +633,7 @@ public class CampanhaService {
         campanhaRepository.save(campanha);
     }
 
-    // CONSULTA AUTENTICADA DAS CAMPANHAS DA PRÓPRIA ONG
+    // CAMPANHAS DA PRÓPRIA ONG
 
     public List<Campanha> listarMinhasCampanhas() {
 

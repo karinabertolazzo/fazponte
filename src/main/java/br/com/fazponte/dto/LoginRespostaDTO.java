@@ -1,4 +1,3 @@
-
 package br.com.fazponte.dto;
 
 public class LoginRespostaDTO {
@@ -6,6 +5,7 @@ public class LoginRespostaDTO {
     private String token;
     private String tipoToken;
     private Long usuarioId;
+    private Long ongId;
     private String nomeCompleto;
     private String emailAcesso;
     private String tipoUsuario;
@@ -16,6 +16,7 @@ public class LoginRespostaDTO {
     public LoginRespostaDTO(
             String token,
             Long usuarioId,
+            Long ongId,
             String nomeCompleto,
             String emailAcesso,
             String tipoUsuario) {
@@ -23,6 +24,7 @@ public class LoginRespostaDTO {
         this.token = token;
         this.tipoToken = "Bearer";
         this.usuarioId = usuarioId;
+        this.ongId = ongId;
         this.nomeCompleto = nomeCompleto;
         this.emailAcesso = emailAcesso;
         this.tipoUsuario = tipoUsuario;
@@ -50,6 +52,14 @@ public class LoginRespostaDTO {
 
     public void setUsuarioId(Long usuarioId) {
         this.usuarioId = usuarioId;
+    }
+
+    public Long getOngId() {
+        return ongId;
+    }
+
+    public void setOngId(Long ongId) {
+        this.ongId = ongId;
     }
 
     public String getNomeCompleto() {

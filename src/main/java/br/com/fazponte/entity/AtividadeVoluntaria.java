@@ -25,16 +25,19 @@ public class AtividadeVoluntaria {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String descricao;
 
-    @Column(name = "data_atividade", nullable = false)
+    // Campos antigos mantidos para compatibilidade,
+    // mas agora são opcionais conforme a migration V11.
+
+    @Column(name = "data_atividade")
     private LocalDate dataAtividade;
 
-    @Column(name = "horario_inicio", nullable = false)
+    @Column(name = "horario_inicio")
     private LocalTime horarioInicio;
 
-    @Column(name = "horario_fim", nullable = false)
+    @Column(name = "horario_fim")
     private LocalTime horarioFim;
 
-    @Column(name = "quantidade_vagas", nullable = false)
+    @Column(name = "quantidade_vagas")
     private Integer quantidadeVagas;
 
     @Column(nullable = false, length = 30)
@@ -53,8 +56,6 @@ public class AtividadeVoluntaria {
 
     public AtividadeVoluntaria() {
     }
-
-    // Getters e Setters
 
     public Long getId() {
         return id;

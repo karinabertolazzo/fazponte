@@ -36,15 +36,17 @@ public class AtividadeVoluntariaService {
     }
 
     public List<AtividadeVoluntaria> listarPorCampanha(Long campanhaId) {
-        return atividadeRepository
-                .findByCampanhaIdAndAtivoTrue(campanhaId);
+        return atividadeRepository.findByCampanhaIdAndAtivoTrue(campanhaId);
     }
 
     public AtividadeVoluntaria buscarPorId(Long id) {
         return atividadeRepository.findById(id)
                 .filter(AtividadeVoluntaria::getAtivo)
                 .orElseThrow(() ->
-                    new RuntimeException("Atividade voluntária não encontrada."));
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Atividade voluntária não encontrada."
+                        ));
     }
 
     @Transactional
@@ -54,7 +56,10 @@ public class AtividadeVoluntariaService {
         Campanha campanha = campanhaRepository.findById(campanhaId)
                 .filter(Campanha::getAtivo)
                 .orElseThrow(() ->
-                    new RuntimeException("Campanha não encontrada ou inativa."));
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Campanha não encontrada ou inativa."
+                        ));
 
         validarPermissao(campanha);
         validarAtividade(atividade);
@@ -64,6 +69,14 @@ public class AtividadeVoluntariaService {
         atividade.setCampanha(campanha);
         atividade.setStatus("ABERTA");
         atividade.setAtivo(true);
+
+        // Os campos antigos de data, horário e vagas
+        // não são mais utilizados nesta modalidade.
+
+        atividade.setDataAtividade(null);
+        atividade.setHorarioInicio(null);
+        atividade.setHorarioFim(null);
+        atividade.setQuantidadeVagas(null);
 
         return atividadeRepository.save(atividade);
     }
@@ -85,10 +98,12 @@ public class AtividadeVoluntariaService {
 
         atividade.setTitulo(dados.getTitulo());
         atividade.setDescricao(dados.getDescricao());
-        atividade.setDataAtividade(dados.getDataAtividade());
-        atividade.setHorarioInicio(dados.getHorarioInicio());
-        atividade.setHorarioFim(dados.getHorarioFim());
-        atividade.setQuantidadeVagas(dados.getQuantidadeVagas());
+
+        // Mantém os campos antigos vazios.
+        atividade.setDataAtividade(null);
+        atividade.setHorarioInicio(null);
+        atividade.setHorarioFim(null);
+        atividade.setQuantidadeVagas(null);
 
         return atividadeRepository.save(atividade);
     }
@@ -101,6 +116,7 @@ public class AtividadeVoluntariaService {
         validarPermissao(atividade.getCampanha());
 
         atividade.setAtivo(false);
+
         atividadeRepository.save(atividade);
     }
 
@@ -136,36 +152,19 @@ public class AtividadeVoluntariaService {
             Long campanhaId,
             Long idIgnorado) {
 
-        boolean duplicada;
-
-        if (idIgnorado == null) {
-
-            duplicada = atividadeRepository
-                    .existsByCampanhaIdAndTituloIgnoreCaseAndDataAtividadeAndHorarioInicioAndHorarioFimAndAtivoTrue(
-                            campanhaId,
-                            atividade.getTitulo(),
-                            atividade.getDataAtividade(),
-                            atividade.getHorarioInicio(),
-                            atividade.getHorarioFim()
-                    );
-
-        } else {
-
-            duplicada = atividadeRepository
-                    .existsByCampanhaIdAndTituloIgnoreCaseAndDataAtividadeAndHorarioInicioAndHorarioFimAndAtivoTrueAndIdNot(
-                            campanhaId,
-                            atividade.getTitulo(),
-                            atividade.getDataAtividade(),
-                            atividade.getHorarioInicio(),
-                            atividade.getHorarioFim(),
-                            idIgnorado
-                    );
-        }
+        boolean duplicada = atividadeRepository
+                .findByCampanhaIdAndAtivoTrue(campanhaId)
+                .stream()
+                .anyMatch(existente ->
+                        existente.getTitulo().equalsIgnoreCase(atividade.getTitulo())
+                                && (idIgnorado == null
+                                || !existente.getId().equals(idIgnorado))
+                );
 
         if (duplicada) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Já existe uma atividade com essas informações nesta campanha."
+                    "Já existe uma atividade com esse título nesta campanha."
             );
         }
     }
@@ -174,32 +173,27 @@ public class AtividadeVoluntariaService {
 
         if (atividade.getTitulo() == null
                 || atividade.getTitulo().isBlank()) {
-            throw new RuntimeException("O título é obrigatório.");
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "O título é obrigatório."
+            );
+        }
+
+        if (atividade.getTitulo().length() > 150) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "O título deve ter no máximo 150 caracteres."
+            );
         }
 
         if (atividade.getDescricao() == null
                 || atividade.getDescricao().isBlank()) {
-            throw new RuntimeException("A descrição é obrigatória.");
-        }
 
-        if (atividade.getDataAtividade() == null) {
-            throw new RuntimeException("A data da atividade é obrigatória.");
-        }
-
-        if (atividade.getHorarioInicio() == null
-                || atividade.getHorarioFim() == null) {
-            throw new RuntimeException("Os horários são obrigatórios.");
-        }
-
-        if (!atividade.getHorarioFim().isAfter(atividade.getHorarioInicio())) {
-            throw new RuntimeException(
-                    "O horário final deve ser posterior ao inicial.");
-        }
-
-        if (atividade.getQuantidadeVagas() == null
-                || atividade.getQuantidadeVagas() <= 0) {
-            throw new RuntimeException(
-                    "A quantidade de vagas deve ser maior que zero.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A descrição é obrigatória."
+            );
         }
     }
 }
