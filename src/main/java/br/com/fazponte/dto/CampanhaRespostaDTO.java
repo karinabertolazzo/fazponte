@@ -21,6 +21,9 @@ public class CampanhaRespostaDTO {
     private String modalidade;
     private LocalDate dataInicio;
     private LocalDate dataFim;
+    private String horarioInicio;
+    private String horarioFim;
+    private String prazoParticipacao;
     private String status;
     private String imagemUrl;
     private Boolean ativo;
@@ -32,6 +35,15 @@ public class CampanhaRespostaDTO {
     private String estado;
     private String endereco;
     private String whatsapp;
+
+    // Endereço próprio da campanha, separado em campos (usado na tela de edição).
+    // Só vem preenchido quando tipoLocal = OUTRO_ENDERECO.
+    private String localCidade;
+    private String localEstado;
+    private String localBairro;
+    private String localRua;
+    private String localNumero;
+    private String localComplemento;
 
     public CampanhaRespostaDTO(Campanha campanha) {
 
@@ -53,6 +65,16 @@ public class CampanhaRespostaDTO {
 
         this.dataInicio = campanha.getDataInicio();
         this.dataFim = campanha.getDataFim();
+        this.horarioInicio = campanha.getHorarioInicio() != null
+                ? campanha.getHorarioInicio().toString()
+                : null;
+        this.horarioFim = campanha.getHorarioFim() != null
+                ? campanha.getHorarioFim().toString()
+                : null;
+        // Ex.: "2026-12-10T18:00" (null quando a ONG não definiu prazo)
+        this.prazoParticipacao = campanha.getPrazoParticipacao() != null
+                ? campanha.getPrazoParticipacao().toString()
+                : null;
         this.status = campanha.getStatus().name();
 
         this.imagemUrl = campanha.getImagemUrl();
@@ -68,6 +90,13 @@ public class CampanhaRespostaDTO {
 
         switch (tipo) {
             case OUTRO_ENDERECO -> {
+                this.localCidade = campanha.getLocalCidade();
+                this.localEstado = campanha.getLocalEstado();
+                this.localBairro = campanha.getLocalBairro();
+                this.localRua = campanha.getLocalRua();
+                this.localNumero = campanha.getLocalNumero();
+                this.localComplemento = campanha.getLocalComplemento();
+
                 this.cidade = campanha.getLocalCidade();
                 this.estado = campanha.getLocalEstado();
                 this.endereco = montarEndereco(
@@ -141,6 +170,18 @@ public class CampanhaRespostaDTO {
         return dataFim;
     }
 
+    public String getHorarioInicio() {
+        return horarioInicio;
+    }
+
+    public String getHorarioFim() {
+        return horarioFim;
+    }
+
+    public String getPrazoParticipacao() {
+        return prazoParticipacao;
+    }
+
     public String getStatus() {
         return status;
     }
@@ -175,5 +216,29 @@ public class CampanhaRespostaDTO {
 
     public String getWhatsapp() {
         return whatsapp;
+    }
+
+    public String getLocalCidade() {
+        return localCidade;
+    }
+
+    public String getLocalEstado() {
+        return localEstado;
+    }
+
+    public String getLocalBairro() {
+        return localBairro;
+    }
+
+    public String getLocalRua() {
+        return localRua;
+    }
+
+    public String getLocalNumero() {
+        return localNumero;
+    }
+
+    public String getLocalComplemento() {
+        return localComplemento;
     }
 }

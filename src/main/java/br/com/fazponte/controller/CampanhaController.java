@@ -1,4 +1,3 @@
-
 package br.com.fazponte.controller;
 
 import java.util.List;
@@ -71,14 +70,14 @@ public class CampanhaController {
         return ResponseEntity.ok(new CampanhaRespostaDTO(novaCampanha));
     }
 
-    // ATUALIZAÇÃO DE CAMPANHA
+    // ATUALIZAÇÃO DE CAMPANHA (mesmo DTO e mesmas validações do cadastro)
     @PutMapping("/{id}")
     @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<CampanhaRespostaDTO> atualizar(
             @PathVariable Long id,
-            @RequestBody Campanha campanha) {
+            @RequestBody CampanhaCadastroDTO dados) {
 
-        Campanha campanhaAtualizada = campanhaService.atualizar(id, campanha);
+        Campanha campanhaAtualizada = campanhaService.atualizar(id, dados);
 
         return ResponseEntity.ok(new CampanhaRespostaDTO(campanhaAtualizada));
     }
@@ -106,7 +105,40 @@ public class CampanhaController {
         return ResponseEntity.ok(campanhas);
     }
 
-    // PUBLICAÇÃO DE CAMPANHA
+    // UMA CAMPANHA DA PRÓPRIA ONG (inclusive desativada) - tela de edição
+    @GetMapping("/minhas/{id}")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<CampanhaRespostaDTO> buscarMinhaPorId(
+            @PathVariable Long id) {
+
+        Campanha campanha = campanhaService.buscarMinhaPorId(id);
+
+        return ResponseEntity.ok(new CampanhaRespostaDTO(campanha));
+    }
+
+    // DESATIVAR CAMPANHA (sai da lista pública, continua no painel)
+    @PatchMapping("/{id}/desativar")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<CampanhaRespostaDTO> desativar(
+            @PathVariable Long id) {
+
+        Campanha campanha = campanhaService.desativar(id);
+
+        return ResponseEntity.ok(new CampanhaRespostaDTO(campanha));
+    }
+
+    // ATIVAR CAMPANHA DESATIVADA
+    @PatchMapping("/{id}/ativar")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<CampanhaRespostaDTO> ativar(
+            @PathVariable Long id) {
+
+        Campanha campanha = campanhaService.ativar(id);
+
+        return ResponseEntity.ok(new CampanhaRespostaDTO(campanha));
+    }
+
+    // PUBLICAÇÃO DE CAMPANHA (só para campanhas antigas em rascunho)
     @PatchMapping("/{id}/publicar")
     @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<CampanhaRespostaDTO> publicar(

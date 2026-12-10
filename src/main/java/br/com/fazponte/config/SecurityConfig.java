@@ -30,8 +30,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
@@ -86,22 +85,21 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
 
             .sessionManagement(session -> session
-                    .sessionCreationPolicy(
-                            SessionCreationPolicy.STATELESS
-                    )
+                    .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
 
             .authorizeHttpRequests(auth -> auth
 
                 // PERMITE ENCAMINHAMENTOS INTERNOS DE ERRO
-                .dispatcherTypeMatchers(
-                        DispatcherType.ERROR
-                ).permitAll()
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                 // DOCUMENTAÇÃO SWAGGER PÚBLICA
                 .requestMatchers(
+                        "/swagger",
+                        "/swagger/**",
                         "/swagger-ui/**",
                         "/swagger-ui.html",
+                        "/v3/api-docs",
                         "/v3/api-docs/**"
                 ).permitAll()
 
@@ -132,6 +130,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,
                         "/api/ongs/*"
                 ).permitAll()
+
+                // MINHAS CAMPANHAS: EXIGE AUTENTICAÇÃO
+                .requestMatchers(HttpMethod.GET,
+                        "/api/campanhas/minhas"
+                ).authenticated()
 
                 // CONSULTAS PÚBLICAS DE CAMPANHAS
                 .requestMatchers(HttpMethod.GET,

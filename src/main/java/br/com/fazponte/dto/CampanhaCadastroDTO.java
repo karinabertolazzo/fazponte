@@ -1,8 +1,8 @@
-
 package br.com.fazponte.dto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 import br.com.fazponte.enums.TipoCampanha;
@@ -21,6 +21,8 @@ public class CampanhaCadastroDTO {
 
     private LocalDate dataInicio;
     private LocalDate dataFim;
+    private LocalTime horarioInicio;
+    private LocalTime horarioFim;
     private LocalDateTime prazoParticipacao;
 
     private TipoLocalCampanha tipoLocal;
@@ -95,6 +97,22 @@ public class CampanhaCadastroDTO {
 
     public void setDataFim(LocalDate dataFim) {
         this.dataFim = dataFim;
+    }
+
+    public LocalTime getHorarioInicio() {
+        return horarioInicio;
+    }
+
+    public void setHorarioInicio(LocalTime horarioInicio) {
+        this.horarioInicio = horarioInicio;
+    }
+
+    public LocalTime getHorarioFim() {
+        return horarioFim;
+    }
+
+    public void setHorarioFim(LocalTime horarioFim) {
+        this.horarioFim = horarioFim;
     }
 
     public LocalDateTime getPrazoParticipacao() {

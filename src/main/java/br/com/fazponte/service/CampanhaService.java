@@ -1,6 +1,8 @@
 package br.com.fazponte.service;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -247,6 +249,27 @@ public class CampanhaService {
                 );
             }
         }
+
+        // EVENTOS PRECISAM DE HORÁRIO DE INÍCIO E DE FIM
+        validarHorarios(dados.getHorarioInicio(), dados.getHorarioFim());
+    }
+
+   
+    private void validarHorarios(LocalTime inicio, LocalTime fim) {
+
+        if (inicio == null || fim == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Informe o horário de início e o horário de término do evento."
+            );
+        }
+
+        if (!fim.isAfter(inicio)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "O horário de término deve ser depois do horário de início."
+            );
+        }
     }
 
     // O tipo de local é obrigatório. Para "outro endereço", o endereço
@@ -324,21 +347,27 @@ public class CampanhaService {
         }
     }
 
-    // Campanha contínua não tem datas, mesmo que venham no pedido.
+    // Campanha contínua não tem datas nem horários, mesmo que venham no pedido.
     private void aplicarPeriodo(
             Campanha campanha,
             ModalidadeCampanha modalidade,
             LocalDate dataInicio,
-            LocalDate dataFim) {
+            LocalDate dataFim,
+            LocalTime horarioInicio,
+            LocalTime horarioFim) {
 
         campanha.setModalidade(modalidade);
 
         if (modalidade == ModalidadeCampanha.CONTINUA) {
             campanha.setDataInicio(null);
             campanha.setDataFim(null);
+            campanha.setHorarioInicio(null);
+            campanha.setHorarioFim(null);
         } else {
             campanha.setDataInicio(dataInicio);
             campanha.setDataFim(dataFim);
+            campanha.setHorarioInicio(horarioInicio);
+            campanha.setHorarioFim(horarioFim);
         }
     }
 
@@ -377,7 +406,9 @@ public class CampanhaService {
                 campanha,
                 dados.getModalidade(),
                 dados.getDataInicio(),
-                dados.getDataFim()
+                dados.getDataFim(),
+                dados.getHorarioInicio(),
+                dados.getHorarioFim()
         );
 
         campanha.setPrazoParticipacao(dados.getPrazoParticipacao());
@@ -482,8 +513,6 @@ public class CampanhaService {
     }
 
     // PUBLICAÇÃO
-    // Hoje toda campanha nasce ATIVA, então este método só serve para
-    // campanhas antigas que ainda estejam em RASCUNHO.
 
     @Transactional
     public Campanha publicar(Long id) {
@@ -509,7 +538,7 @@ public class CampanhaService {
     // ATUALIZAÇÃO
 
     @Transactional
-    public Campanha atualizar(Long id, Campanha dados) {
+    public Campanha atualizar(Long id, CampanhaCadastroDTO dados) {
 
         Usuario usuario = obterResponsavelAutenticado();
 
@@ -517,75 +546,7 @@ public class CampanhaService {
 
         validarPropriedadeDaCampanha(campanha, usuario);
 
-        if (dados == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Os dados da campanha são obrigatórios."
-            );
-        }
-
-        if (dados.getTitulo() == null || dados.getTitulo().isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "O título da campanha é obrigatório."
-            );
-        }
-
-        if (dados.getDescricao() == null || dados.getDescricao().isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "A descrição da campanha é obrigatória."
-            );
-        }
-
-        if (dados.getModalidade() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "A modalidade da campanha é obrigatória."
-            );
-        }
-
-        // LOCAL DA CAMPANHA
-        validarLocal(
-                dados.getTipoLocal(),
-                dados.getLocalCidade(),
-                dados.getLocalEstado(),
-                dados.getLocalBairro(),
-                dados.getLocalRua(),
-                dados.getLocalNumero()
-        );
-
-        // VALIDAÇÃO DAS DATAS NA ATUALIZAÇÃO
-
-        if (dados.getModalidade() != ModalidadeCampanha.CONTINUA) {
-
-            if (dados.getDataInicio() == null) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "A data inicial é obrigatória para eventos."
-                );
-            }
-
-            if (dados.getModalidade() == ModalidadeCampanha.EVENTO_UM_DIA &&
-                    (dados.getDataFim() == null ||
-                    !dados.getDataFim().equals(dados.getDataInicio()))) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Eventos de um dia precisam ter a mesma data inicial e final."
-                );
-            }
-
-            if (dados.getModalidade() == ModalidadeCampanha.EVENTO_VARIOS_DIAS &&
-                    (dados.getDataFim() == null ||
-                    !dados.getDataFim().isAfter(dados.getDataInicio()))) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Eventos de vários dias precisam ter uma data final posterior à data inicial."
-                );
-            }
-        }
+        validarDadosBasicos(dados);
 
         campanha.setTitulo(dados.getTitulo().trim());
         campanha.setDescricao(dados.getDescricao().trim());
@@ -596,7 +557,9 @@ public class CampanhaService {
                 campanha,
                 dados.getModalidade(),
                 dados.getDataInicio(),
-                dados.getDataFim()
+                dados.getDataFim(),
+                dados.getHorarioInicio(),
+                dados.getHorarioFim()
         );
 
         campanha.setPrazoParticipacao(dados.getPrazoParticipacao());
@@ -612,7 +575,62 @@ public class CampanhaService {
                 dados.getLocalComplemento()
         );
 
-        campanha.setImagemUrl(dados.getImagemUrl());
+        campanha.setImagemUrl(
+                estaVazio(dados.getImagemUrl())
+                        ? null
+                        : dados.getImagemUrl().trim()
+        );
+
+        return campanhaRepository.save(campanha);
+    }
+
+    // ATIVAR / DESATIVAR
+
+    @Transactional
+    public Campanha desativar(Long id) {
+
+        Usuario usuario = obterResponsavelAutenticado();
+
+        Campanha campanha = buscarCampanhaAtiva(id);
+
+        validarPropriedadeDaCampanha(campanha, usuario);
+
+        if (campanha.getStatus() != StatusCampanha.ATIVA) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Somente campanhas ativas podem ser desativadas."
+            );
+        }
+
+        campanha.setStatus(StatusCampanha.ENCERRADA);
+
+        return campanhaRepository.save(campanha);
+    }
+
+    @Transactional
+    public Campanha ativar(Long id) {
+
+        Usuario usuario = obterResponsavelAutenticado();
+
+        Campanha campanha = buscarCampanhaAtiva(id);
+
+        validarPropriedadeDaCampanha(campanha, usuario);
+
+        if (campanha.getStatus() != StatusCampanha.ENCERRADA) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Somente campanhas desativadas podem ser ativadas novamente."
+            );
+        }
+
+        if (!naoVencida(campanha)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Esta campanha já passou da data de encerramento. Edite as datas antes de ativá-la."
+            );
+        }
+
+        campanha.setStatus(StatusCampanha.ATIVA);
 
         return campanhaRepository.save(campanha);
     }
@@ -634,13 +652,35 @@ public class CampanhaService {
     }
 
     // CAMPANHAS DA PRÓPRIA ONG
+    // Traz qualquer status (ativa, desativada, vencida), mas nunca as excluídas.
+    // Ativas primeiro; dentro de cada grupo, as mais recentes antes.
 
     public List<Campanha> listarMinhasCampanhas() {
 
         Usuario usuario = obterResponsavelAutenticado();
 
         return campanhaRepository.findByOngIdAndAtivoTrue(
-                usuario.getOng().getId()
-        );
+                        usuario.getOng().getId()
+                )
+                .stream()
+                .sorted(Comparator
+                        .comparing((Campanha c) ->
+                                c.getStatus() != StatusCampanha.ATIVA)
+                        .thenComparing(
+                                Campanha::getDataCadastro,
+                                Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
+    // Uma campanha da própria ONG (inclusive desativada), para a tela de edição.
+    public Campanha buscarMinhaPorId(Long id) {
+
+        Usuario usuario = obterResponsavelAutenticado();
+
+        Campanha campanha = buscarCampanhaAtiva(id);
+
+        validarPropriedadeDaCampanha(campanha, usuario);
+
+        return campanha;
     }
 }

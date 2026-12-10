@@ -2,6 +2,7 @@ package br.com.fazponte.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import br.com.fazponte.enums.StatusCampanha;
 import br.com.fazponte.enums.TipoCampanha;
@@ -72,6 +73,13 @@ public class Campanha {
 
     @Column(name = "data_fim")
     private LocalDate dataFim;
+
+    // Só eventos têm horário; nulo em campanhas contínuas
+    @Column(name = "horario_inicio")
+    private LocalTime horarioInicio;
+
+    @Column(name = "horario_fim")
+    private LocalTime horarioFim;
 
     // Toda campanha nasce ativa
     @Enumerated(EnumType.STRING)
@@ -229,6 +237,22 @@ public class Campanha {
 
     public void setDataFim(LocalDate dataFim) {
         this.dataFim = dataFim;
+    }
+
+    public LocalTime getHorarioInicio() {
+        return horarioInicio;
+    }
+
+    public void setHorarioInicio(LocalTime horarioInicio) {
+        this.horarioInicio = horarioInicio;
+    }
+
+    public LocalTime getHorarioFim() {
+        return horarioFim;
+    }
+
+    public void setHorarioFim(LocalTime horarioFim) {
+        this.horarioFim = horarioFim;
     }
 
     public StatusCampanha getStatus() {
