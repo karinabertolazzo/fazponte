@@ -1,4 +1,3 @@
-
 package br.com.fazponte.config;
 
 import java.util.List;
@@ -131,15 +130,22 @@ public class SecurityConfig {
                         "/api/ongs/*"
                 ).permitAll()
 
-                // MINHAS CAMPANHAS: EXIGE AUTENTICAÇÃO
+                // MINHAS CAMPANHAS (lista e edição): EXIGE AUTENTICAÇÃO
                 .requestMatchers(HttpMethod.GET,
-                        "/api/campanhas/minhas"
+                        "/api/campanhas/minhas",
+                        "/api/campanhas/minhas/**"
                 ).authenticated()
 
                 // CONSULTAS PÚBLICAS DE CAMPANHAS
                 .requestMatchers(HttpMethod.GET,
                         "/api/campanhas",
                         "/api/campanhas/**"
+                ).permitAll()
+
+                // CONSULTA PÚBLICA DAS IMAGENS DAS CAMPANHAS
+                // (o envio, POST /api/imagens, exige login)
+                .requestMatchers(HttpMethod.GET,
+                        "/api/imagens/**"
                 ).permitAll()
 
                 // CONSULTAS PÚBLICAS DE NECESSIDADES
