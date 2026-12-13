@@ -3,6 +3,7 @@ package br.com.fazponte.service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,15 +26,18 @@ public class OngService {
     private final OngRepository ongRepository;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final GeocodificacaoService geocodificacaoService;
 
     public OngService(
             OngRepository ongRepository,
             UsuarioRepository usuarioRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            GeocodificacaoService geocodificacaoService) {
 
         this.ongRepository = ongRepository;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.geocodificacaoService = geocodificacaoService;
     }
 
     // Lista somente ONGs ativas.
@@ -95,6 +99,8 @@ public class OngService {
         Ong ong = new Ong();
 
         preencherDadosInstitucionais(ong, dto);
+
+        atualizarCoordenadas(ong);
 
         ong.setEmailInstitucional(emailInstitucional);
         ong.setCnpj(cnpj);
@@ -159,7 +165,13 @@ public class OngService {
                     "Este CNPJ já pertence a outra ONG.");
         }
 
+        boolean enderecoAlterado = enderecoFoiAlterado(ong, dto);
+
         preencherDadosInstitucionais(ong, dto);
+
+        if (enderecoAlterado) {
+            atualizarCoordenadas(ong);
+        }
 
         ong.setEmailInstitucional(emailInstitucional);
         ong.setCnpj(cnpj);
@@ -271,6 +283,35 @@ public class OngService {
         ong.setLogoUrl(
                 normalizarTextoOpcional(dto.getLogoUrl()));
     }
+
+    // Verifica se algum campo do endereço foi alterado.
+    private boolean enderecoFoiAlterado(
+            Ong ong,
+            OngAtualizacaoDTO dto) {
+
+        return !Objects.equals(ong.getCep(), dto.getCep())
+                || !Objects.equals(ong.getEstado(), dto.getEstado())
+                || !Objects.equals(ong.getCidade(), dto.getCidade())
+                || !Objects.equals(ong.getBairro(), dto.getBairro())
+                || !Objects.equals(ong.getRua(), dto.getRua())
+                || !Objects.equals(ong.getNumero(), dto.getNumero());
+    }
+
+   // Busca as coordenadas do endereço da ONG.
+private void atualizarCoordenadas(Ong ong) {
+
+    geocodificacaoService.localizar(
+            ong.getRua(),
+            ong.getNumero(),
+            ong.getBairro(),
+            ong.getCidade(),
+            ong.getEstado(),
+            ong.getCep()
+    ).ifPresent(coordenadas -> {
+        ong.setLatitude(coordenadas.latitude());
+        ong.setLongitude(coordenadas.longitude());
+    });
+}
 
     private String normalizarEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);

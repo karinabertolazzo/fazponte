@@ -182,4 +182,8 @@ public class SecurityConfig {
 
         return http.build();
     }
+    @Bean
+public org.springframework.web.client.RestClient.Builder restClientBuilder() {
+    return org.springframework.web.client.RestClient.builder();
+}
 }
