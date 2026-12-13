@@ -44,6 +44,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(List.of(
+                "https://faz-ponte-web.vercel.app",
                 "http://localhost:5173"
         ));
 
