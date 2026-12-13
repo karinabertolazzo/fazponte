@@ -1,10 +1,10 @@
-
 package br.com.fazponte.dto;
 
 import java.time.LocalDateTime;
 
 import br.com.fazponte.entity.Cartinha;
 
+// Versão PÚBLICA da cartinha: não traz nenhum dado do padrinho.
 public class CartinhaRespostaDTO {
 
     private Long id;
@@ -13,6 +13,7 @@ public class CartinhaRespostaDTO {
     private String titulo;
     private String mensagem;
     private String sugestaoPresente;
+    private String imagemUrl;
     private String status;
     private Boolean ativo;
     private LocalDateTime dataCadastro;
@@ -24,44 +25,20 @@ public class CartinhaRespostaDTO {
         this.titulo = cartinha.getTitulo();
         this.mensagem = cartinha.getMensagem();
         this.sugestaoPresente = cartinha.getSugestaoPresente();
+        this.imagemUrl = cartinha.getImagemUrl();
         this.status = cartinha.getStatus();
         this.ativo = cartinha.getAtivo();
         this.dataCadastro = cartinha.getDataCadastro();
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Long getCampanhaId() {
-        return campanhaId;
-    }
-
-    public String getCampanhaTitulo() {
-        return campanhaTitulo;
-    }
-
-    public String getTitulo() {
-        return titulo;
-    }
-
-    public String getMensagem() {
-        return mensagem;
-    }
-
-    public String getSugestaoPresente() {
-        return sugestaoPresente;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public Boolean getAtivo() {
-        return ativo;
-    }
-
-    public LocalDateTime getDataCadastro() {
-        return dataCadastro;
-    }
+    public Long getId() { return id; }
+    public Long getCampanhaId() { return campanhaId; }
+    public String getCampanhaTitulo() { return campanhaTitulo; }
+    public String getTitulo() { return titulo; }
+    public String getMensagem() { return mensagem; }
+    public String getSugestaoPresente() { return sugestaoPresente; }
+    public String getImagemUrl() { return imagemUrl; }
+    public String getStatus() { return status; }
+    public Boolean getAtivo() { return ativo; }
+    public LocalDateTime getDataCadastro() { return dataCadastro; }
 }
