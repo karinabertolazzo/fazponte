@@ -107,68 +107,87 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/login",
                         "/api/usuarios",
-                        "/api/ongs"
+                        "/api/ongs",
+                        "/auth/login",
+                        "/usuarios",
+                        "/ongs"
                 ).permitAll()
 
                 // PERFIL DO USUÁRIO: EXIGE AUTENTICAÇÃO
                 .requestMatchers(
                         "/api/usuarios/me",
-                        "/api/usuarios/me/**"
+                        "/api/usuarios/me/**",
+                        "/usuarios/me",
+                        "/usuarios/me/**"
                 ).authenticated()
 
                 // MINHA ONG: EXIGE AUTENTICAÇÃO
                 .requestMatchers(
-                        "/api/ongs/minha"
+                        "/api/ongs/minha",
+                        "/ongs/minha"
                 ).authenticated()
 
                 // CONSULTA PÚBLICA DA LISTA DE ONGS
                 .requestMatchers(HttpMethod.GET,
-                        "/api/ongs"
+                        "/api/ongs",
+                        "/ongs"
                 ).permitAll()
 
                 // CONSULTA PÚBLICA DE UMA ONG PELO ID
                 .requestMatchers(HttpMethod.GET,
-                        "/api/ongs/*"
+                        "/api/ongs/*",
+                        "/ongs/*"
                 ).permitAll()
 
                 // MINHAS CAMPANHAS (lista e edição): EXIGE AUTENTICAÇÃO
                 .requestMatchers(HttpMethod.GET,
                         "/api/campanhas/minhas",
-                        "/api/campanhas/minhas/**"
+                        "/api/campanhas/minhas/**",
+                        "/campanhas/minhas",
+                        "/campanhas/minhas/**"
                 ).authenticated()
 
                 // CONSULTAS PÚBLICAS DE CAMPANHAS
                 .requestMatchers(HttpMethod.GET,
                         "/api/campanhas",
-                        "/api/campanhas/**"
+                        "/api/campanhas/**",
+                        "/campanhas",
+                        "/campanhas/**"
                 ).permitAll()
 
                 // CONSULTA PÚBLICA DAS IMAGENS DAS CAMPANHAS
                 // (o envio, POST /api/imagens, exige login)
                 .requestMatchers(HttpMethod.GET,
-                        "/api/imagens/**"
+                        "/api/imagens/**",
+                        "/imagens/**"
                 ).permitAll()
 
                 // CONSULTAS PÚBLICAS DE NECESSIDADES
                 .requestMatchers(HttpMethod.GET,
                         "/api/necessidades",
-                        "/api/necessidades/**"
+                        "/api/necessidades/**",
+                        "/necessidades",
+                        "/necessidades/**"
                 ).permitAll()
 
                 // CONSULTAS PÚBLICAS DE ATIVIDADES VOLUNTÁRIAS
                 .requestMatchers(HttpMethod.GET,
                         "/api/atividades-voluntarias",
-                        "/api/atividades-voluntarias/**"
+                        "/api/atividades-voluntarias/**",
+                        "/atividades-voluntarias",
+                        "/atividades-voluntarias/**"
                 ).permitAll()
 
                 // CONSULTA PÚBLICA DAS PROGRAMAÇÕES
                 .requestMatchers(HttpMethod.GET,
-                        "/api/programacoes-campanha/campanha/**"
+                        "/api/programacoes-campanha/campanha/**",
+                        "/programacoes-campanha/campanha/**"
                 ).permitAll()
 
                 // CONSULTA PÚBLICA DAS CARTINHAS
                 .requestMatchers(HttpMethod.GET,
-                        "/api/cartinhas/campanha/**"
+                        "/api/cartinhas/campanha/**",
+                        "/cartinhas/campanha/**"
                 ).permitAll()
 
                 // DEMAIS ROTAS EXIGEM AUTENTICAÇÃO
@@ -183,8 +202,9 @@ public class SecurityConfig {
 
         return http.build();
     }
+
     @Bean
-public org.springframework.web.client.RestClient.Builder restClientBuilder() {
-    return org.springframework.web.client.RestClient.builder();
-}
+    public org.springframework.web.client.RestClient.Builder restClientBuilder() {
+        return org.springframework.web.client.RestClient.builder();
+    }
 }

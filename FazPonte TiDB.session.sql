@@ -1,3 +1,1 @@
-SELECT *
-FROM ong
-ORDER BY id;
+SELECT * FROM fazponte.ong;
