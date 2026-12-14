@@ -1,4 +1,3 @@
-
 package br.com.fazponte.service;
 
 import java.util.List;
@@ -181,7 +180,7 @@ public class OngService {
         return new OngRespostaDTO(ongAtualizada);
     }
 
-    // Desativa a ONG e a conta do responsável.
+    // Exclui definitivamente a ONG e a conta do responsável.
     @Transactional
     public void desativarMinhaOng(Usuario usuarioAutenticado) {
 
@@ -192,11 +191,15 @@ public class OngService {
                 .orElseThrow(() ->
                         new RuntimeException("Usuário não encontrado."));
 
-        ong.setAtivo(false);
-        responsavel.setAtivo(false);
+        // Desvincula antes de excluir para evitar conflito de referência em memória/JPA.
+        responsavel.setOng(null);
+        usuarioRepository.saveAndFlush(responsavel);
 
-        ongRepository.save(ong);
-        usuarioRepository.save(responsavel);
+        ongRepository.delete(ong);
+        ongRepository.flush();
+
+        usuarioRepository.delete(responsavel);
+        usuarioRepository.flush();
     }
 
     // Confere se o usuário pode gerenciar a ONG.
@@ -297,21 +300,21 @@ public class OngService {
                 || !Objects.equals(ong.getNumero(), dto.getNumero());
     }
 
-   // Busca as coordenadas do endereço da ONG.
-private void atualizarCoordenadas(Ong ong) {
+    // Busca as coordenadas do endereço da ONG.
+    private void atualizarCoordenadas(Ong ong) {
 
-    geocodificacaoService.localizar(
-            ong.getRua(),
-            ong.getNumero(),
-            ong.getBairro(),
-            ong.getCidade(),
-            ong.getEstado(),
-            ong.getCep()
-    ).ifPresent(coordenadas -> {
-        ong.setLatitude(coordenadas.latitude());
-        ong.setLongitude(coordenadas.longitude());
-    });
-}
+        geocodificacaoService.localizar(
+                ong.getRua(),
+                ong.getNumero(),
+                ong.getBairro(),
+                ong.getCidade(),
+                ong.getEstado(),
+                ong.getCep()
+        ).ifPresent(coordenadas -> {
+            ong.setLatitude(coordenadas.latitude());
+            ong.setLongitude(coordenadas.longitude());
+        });
+    }
 
     private String normalizarEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
