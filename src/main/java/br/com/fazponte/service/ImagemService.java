@@ -2,49 +2,41 @@ package br.com.fazponte.service;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
+
 import br.com.fazponte.entity.Usuario;
 import br.com.fazponte.enums.TipoUsuario;
 
-// Guarda as imagens enviadas pelas ONGs numa pasta do servidor
-// e serve esses arquivos de volta para o site.
+// Envia as imagens das ONGs para o Cloudinary e retorna a URL pública segura.
 @Service
 public class ImagemService {
 
     private static final long TAMANHO_MAXIMO = 5L * 1024 * 1024; // 5 MB
 
-    // Nomes gerados pelo próprio sistema: UUID + extensão permitida.
-    private static final Pattern NOME_VALIDO = Pattern.compile(
-            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$"
-    );
-
-    private final Path pasta;
+    private final Cloudinary cloudinary;
 
     public ImagemService(
-            @Value("${fazponte.upload.dir:uploads}") String diretorio) {
+            @Value("${CLOUDINARY_CLOUD_NAME:}") String cloudName,
+            @Value("${CLOUDINARY_API_KEY:}") String apiKey,
+            @Value("${CLOUDINARY_API_SECRET:}") String apiSecret) {
 
-        this.pasta = Path.of(diretorio).toAbsolutePath().normalize();
-
-        try {
-            Files.createDirectories(this.pasta);
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Não foi possível criar a pasta de uploads: " + this.pasta, e);
-        }
+        this.cloudinary = new Cloudinary(ObjectUtils.asMap(
+                "cloud_name", cloudName,
+                "api_key", apiKey,
+                "api_secret", apiSecret,
+                "secure", true
+        ));
     }
 
     // ENVIO
@@ -78,59 +70,44 @@ public class ImagemService {
             );
         }
 
-        String nome = UUID.randomUUID() + "." + extensao;
-        Path destino = pasta.resolve(nome).normalize();
+        String publicId = "fazponte/ongs/" + UUID.randomUUID();
 
-        try (InputStream entrada = arquivo.getInputStream()) {
-            Files.copy(entrada, destino);
+        try {
+            Map<?, ?> resultado = cloudinary.uploader().upload(
+                    arquivo.getBytes(),
+                    ObjectUtils.asMap(
+                            "public_id", publicId,
+                            "resource_type", "image"
+                    )
+            );
+
+            Object urlSegura = resultado.get("secure_url");
+
+            if (urlSegura == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Cloudinary não retornou a URL da imagem."
+                );
+            }
+
+            return urlSegura.toString();
+
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (IOException e) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Não foi possível salvar a imagem."
+                    "Não foi possível ler a imagem."
+            );
+        } catch (Exception e) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Falha ao enviar a imagem para o Cloudinary."
             );
         }
-
-        return nome;
-    }
-
-    // LEITURA
-
-    public Resource carregar(String nome) {
-
-        if (nome == null || !NOME_VALIDO.matcher(nome).matches()) {
-            throw naoEncontrada();
-        }
-
-        Path arquivo = pasta.resolve(nome).normalize();
-
-        if (!arquivo.startsWith(pasta) || !Files.isRegularFile(arquivo)) {
-            throw naoEncontrada();
-        }
-
-        return new FileSystemResource(arquivo);
-    }
-
-    public MediaType tipoDe(String nome) {
-
-        if (nome.endsWith(".png")) {
-            return MediaType.IMAGE_PNG;
-        }
-
-        if (nome.endsWith(".webp")) {
-            return MediaType.parseMediaType("image/webp");
-        }
-
-        return MediaType.IMAGE_JPEG;
     }
 
     // APOIO
-
-    private ResponseStatusException naoEncontrada() {
-        return new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Imagem não encontrada."
-        );
-    }
 
     private void exigirResponsavelDeOng() {
 
