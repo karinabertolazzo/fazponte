@@ -254,7 +254,29 @@ public class CampanhaService {
         validarHorarios(dados.getHorarioInicio(), dados.getHorarioFim());
     }
 
-   
+    private void validarCartinhasCadastro(CampanhaCadastroDTO dados) {
+
+        boolean informouCartinhas = dados.getCartinhas() != null
+                && !dados.getCartinhas().isEmpty();
+
+        if (dados.getTipoCampanha() == TipoCampanha.APADRINHAMENTO_NATAL) {
+            if (!informouCartinhas) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Cadastre pelo menos uma cartinha para campanhas de apadrinhamento de Natal."
+                );
+            }
+            return;
+        }
+
+        if (informouCartinhas) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Cartinhas só podem ser cadastradas em campanhas de apadrinhamento de Natal."
+            );
+        }
+    }
+
     private void validarHorarios(LocalTime inicio, LocalTime fim) {
 
         if (inicio == null || fim == null) {
@@ -377,6 +399,7 @@ public class CampanhaService {
     public Campanha cadastrar(CampanhaCadastroDTO dados, Long ongId) {
 
         validarDadosBasicos(dados);
+        validarCartinhasCadastro(dados);
 
         Usuario usuario = obterResponsavelAutenticado();
 
@@ -480,17 +503,9 @@ public class CampanhaService {
             }
         }
 
-        // CARTINHAS DE NATAL (opcional)
+        // CARTINHAS DE NATAL (obrigatórias com pelo menos 1 em APADRINHAMENTO_NATAL)
 
-        if (dados.getCartinhas() != null &&
-                !dados.getCartinhas().isEmpty()) {
-
-            if (dados.getTipoCampanha() != TipoCampanha.APADRINHAMENTO_NATAL) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Cartinhas só podem ser cadastradas em campanhas de apadrinhamento de Natal."
-                );
-            }
+        if (dados.getCartinhas() != null && !dados.getCartinhas().isEmpty()) {
 
             for (CartinhaCadastroDTO cartinhaDTO : dados.getCartinhas()) {
 
@@ -498,9 +513,8 @@ public class CampanhaService {
 
                 cartinha.setTitulo(cartinhaDTO.getTitulo());
                 cartinha.setMensagem(cartinhaDTO.getMensagem());
-                cartinha.setSugestaoPresente(
-                        cartinhaDTO.getSugestaoPresente()
-                );
+                cartinha.setSugestaoPresente(cartinhaDTO.getSugestaoPresente());
+                cartinha.setImagemUrl(cartinhaDTO.getImagemUrl());
 
                 cartinhaService.cadastrar(
                         cartinha,
