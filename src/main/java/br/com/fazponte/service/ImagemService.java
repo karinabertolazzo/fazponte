@@ -18,7 +18,7 @@ import com.cloudinary.utils.ObjectUtils;
 import br.com.fazponte.entity.Usuario;
 import br.com.fazponte.enums.TipoUsuario;
 
-// Envia as imagens das ONGs para o Cloudinary e retorna a URL pública segura.
+// Envia as imagens (ONGs e usuários) para o Cloudinary e retorna a URL pública segura.
 @Service
 public class ImagemService {
 
@@ -43,7 +43,8 @@ public class ImagemService {
 
     public String salvar(MultipartFile arquivo) {
 
-        exigirResponsavelDeOng();
+        // Qualquer usuário logado pode enviar imagem (foto de perfil ou imagens da ONG).
+        Usuario usuario = exigirUsuarioLogado();
 
         if (arquivo == null || arquivo.isEmpty()) {
             throw new ResponseStatusException(
@@ -70,7 +71,11 @@ public class ImagemService {
             );
         }
 
-        String publicId = "fazponte/ongs/" + UUID.randomUUID();
+        String pasta = usuario.getTipoUsuario() == TipoUsuario.RESPONSAVEL_ONG
+                ? "fazponte/ongs/"
+                : "fazponte/usuarios/";
+
+        String publicId = pasta + UUID.randomUUID();
 
         try {
             Map<?, ?> resultado = cloudinary.uploader().upload(
@@ -109,7 +114,7 @@ public class ImagemService {
 
     // APOIO
 
-    private void exigirResponsavelDeOng() {
+    private Usuario exigirUsuarioLogado() {
 
         var autenticacao = SecurityContextHolder
                 .getContext()
@@ -123,12 +128,7 @@ public class ImagemService {
             );
         }
 
-        if (usuario.getTipoUsuario() != TipoUsuario.RESPONSAVEL_ONG) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Apenas responsáveis de ONG podem enviar imagens."
-            );
-        }
+        return usuario;
     }
 
     // Olha os primeiros bytes do arquivo (assinatura) para saber o formato.

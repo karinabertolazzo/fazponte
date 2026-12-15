@@ -78,6 +78,17 @@ public class Usuario {
 		this.dataCadastro = dataCadastro;
 	}
 
+	    public String getFotoUrl() {
+        return fotoUrl;
+    }
+
+    public void setFotoUrl(String fotoUrl) {
+        this.fotoUrl = fotoUrl;
+    }
+
+	  @Column(name = "foto_url", length = 500)
+    private String fotoUrl;
+
 	@Column(name = "nome_completo", nullable = false, length = 150)
     private String nomeCompleto;
 

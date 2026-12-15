@@ -16,6 +16,12 @@ public class UsuarioAtualizacaoDTO {
     @Size(max = 150, message = "O e-mail deve ter no máximo 150 caracteres.")
     private String emailAcesso;
 
+        @Size(max = 500, message = "O endereço da foto deve ter no máximo 500 caracteres.")
+    private String fotoUrl;
+
+    public String getFotoUrl() { return fotoUrl; }
+    public void setFotoUrl(String fotoUrl) { this.fotoUrl = fotoUrl; }
+
     public UsuarioAtualizacaoDTO() {
     }
 
