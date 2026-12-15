@@ -107,6 +107,12 @@ public class UsuarioService {
         usuario.setNomeCompleto(dados.getNomeCompleto().trim());
         usuario.setEmailAcesso(novoEmail);
 
+                // Foto: não enviada = mantém; texto vazio = remove; com endereço = troca.
+        if (dados.getFotoUrl() != null) {
+            String foto = dados.getFotoUrl().trim();
+            usuario.setFotoUrl(foto.isEmpty() ? null : foto);
+        }
+
         return usuarioRepository.save(usuario);
     }
 
